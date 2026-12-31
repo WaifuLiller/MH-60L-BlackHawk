@@ -1,6 +1,6 @@
 # MH-60L Black Hawk
 
-![The MH-60L in army green, with stub wings, fast ropes and a door team](Preview/front.jpg)
+![The MH-60L in black, with stub wings, fast ropes and a door team](Preview/front.jpg)
 
 A BepInEx 5 plugin for *Nuclear Option*: a special operations Black Hawk as a helicopter of its own, next to the game's
 aircraft. Made for game version 0.35.4.
@@ -15,7 +15,11 @@ aircraft. Made for game version 0.35.4.
   jammer turrets.
 - **Own flight model and sounds**, set against the public flight manual and made from real recordings.
 
-![From the side](Preview/side.jpg)
+![Soldiers sliding down the fast ropes](Preview/ropes.jpg)
+
+![In army green with rockets and missiles on all four pylons](Preview/armed.jpg)
+
+![The cockpit with its displays on](Preview/cockpit.jpg)
 
 The pictures here are renders of the model, not from the game.
 
