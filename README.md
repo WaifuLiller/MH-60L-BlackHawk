@@ -2,6 +2,8 @@
 
 ![The MH-60L in black, with stub wings, fast ropes and a door team](Preview/front.jpg)
 
+https://www.youtube.com/watch?v=hFJP5Poq6UE
+
 A BepInEx 5 plugin for *Nuclear Option*: a special operations Black Hawk as a helicopter of its own, next to the game's
 aircraft. Made for game version 0.35.4.
 
