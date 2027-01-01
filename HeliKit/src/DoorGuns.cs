@@ -197,6 +197,12 @@ namespace HeliKit
             return m;
         }
 
+        /// <summary>The game's own gun leaves nothing to draw behind. Only switched off, it was seen again beside the F-4E Phantom II mod (1.5.1).</summary>
+        private static void Bare(Transform t)
+        {
+            if (t.TryGetComponent(out MeshRenderer r)) UnityEngine.Object.DestroyImmediate(r); if (t.TryGetComponent(out MeshFilter f)) UnityEngine.Object.DestroyImmediate(f);
+        }
+
         /// <summary>
         /// The model's pieces of kind "gun" of this side: those with the gun's id in the name if there are any, or else those without any id. "mount" or "arm" stays on the helicopter, "yoke" turns but does not tip, "sight" and "magnifier" sit on the body and shudder with it, "glass" in the name are their panes, the rest moves with the barrel, whose
         /// origin is the point it tips about. Pieces ending in _lod1 take their places further off. A rotary gun without its own pieces gets the game's barrels in place of "barrel".
@@ -211,7 +217,7 @@ namespace HeliKit
             Transform muzzle = gun.muzzles.Length > 0 ? gun.muzzles[0] : null; float tip = 0f; Transform body = null, spins = null; Transform sight = null; var riding = new List<Transform>(); var near = new List<Renderer>(); var far = new List<Renderer>(); bool two = false; bool cluster = n.Rotary && own.Length == 0 && other != null && other.spinTransform != null;
             if (use.Length > 0)
             {
-                foreach (Transform t in new[] { traverse, barrel }) if (t.TryGetComponent(out MeshRenderer r)) r.enabled = false;
+                Bare(traverse); Bare(barrel);
                 // The pieces are placed by their place on the helicopter: stand the gun there for a moment, pointing as it was modelled.
                 root.SetPositionAndRotation(at.position, at.rotation); traverse.rotation = mark.Turn;
                 foreach (Model.Piece p in use)
@@ -235,7 +241,7 @@ namespace HeliKit
                 }
                 traverse.localRotation = Quaternion.identity; root.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             }
-            else if (cluster && barrel.TryGetComponent(out MeshRenderer r)) r.enabled = false;
+            else if (cluster) Bare(barrel);
             if (cluster)
             {
                 Transform spin = UnityEngine.Object.Instantiate(other.spinTransform.gameObject, barrel).transform; spin.name = "barrels"; spin.localPosition = Vector3.zero; spin.localRotation = Quaternion.identity; spin.localScale = Vector3.one * 0.65f;

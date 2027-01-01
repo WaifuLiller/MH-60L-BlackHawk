@@ -11,7 +11,7 @@ namespace HeliKit
     /// <summary>
     /// The player at a window gun, looking along it. For the game he is still in the cockpit view: so its sight, trigger, zoom, map and night vision go on, and its turret points where the camera looks.
     /// Only the eye is somewhere else, and the helicopter is drawn as from outside: the cockpit's own camera paints over everything, the gun too.
-    /// Switch View held goes to the gun and back, from the cockpit and from outside, with any weapon chosen; tapped it changes between cockpit and outside as ever. Held it would open the game's camera menu, which is off while
+    /// Switch View held goes to the gun and back, from the cockpit and from outside, with any weapon chosen; tapped it changes between cockpit and outside as ever. Held it would open the game's camera menu, which is off while he has no key of his own for the seat (SeatKey) and
     /// he flies this helicopter. Next Weapon changes to the other side, or back to the pilot with any other weapon. SeatPilot flies meanwhile.
     /// </summary>
     internal static class GunSeat
@@ -252,11 +252,15 @@ namespace HeliKit
             }
             if (asks != 1 || opens != 1) Heli.Log.LogWarning($"{Heli.Key}: the game asks in {asks} places whether Switch View is held and opens its camera menu in {opens}, expected one each.");
         }
-        private static float HoldTime(float games, CameraStateManager cam) => GunSeat.Holds(cam) ? GunSeat.HoldFor : games;
+        private static float HoldTime(float games, CameraStateManager cam) => SeatKey.HoldIsOurs && GunSeat.Holds(cam) ? GunSeat.HoldFor : games;
         private static void Held(CameraControlUI menu)
         {
-            CameraStateManager cam = SceneSingleton<CameraStateManager>.i; if (menu.isOpen || !GunSeat.Holds(cam)) menu.ToggleMenu(); else Safe(() => GunSeat.Hold(cam));      // one that is open can always be shut
+            CameraStateManager cam = SceneSingleton<CameraStateManager>.i; if (menu.isOpen || !SeatKey.HoldIsOurs || !GunSeat.Holds(cam)) menu.ToggleMenu(); else Safe(() => GunSeat.Hold(cam));      // one that is open can always be shut
         }
+
+        /// <summary>The player's own key for it, when he has chosen one.</summary>
+        [HarmonyPatch(typeof(CameraStateManager), "LateUpdate"), HarmonyPrefix]
+        private static void Own(CameraStateManager __instance) { if (SeatKey.Now != null) Safe(() => SeatKey.Step(__instance)); }
 
         /// <summary>To outside, dead, bailed out, another aircraft: whatever way it is left.</summary>
         [HarmonyPatch(typeof(CameraCockpitState), nameof(CameraCockpitState.LeaveState)), HarmonyPrefix]

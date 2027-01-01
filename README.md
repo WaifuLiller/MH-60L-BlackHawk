@@ -15,6 +15,7 @@ aircraft. Made for game version 0.35.4.
   and take bases. Single player only.
 - **Clickable cockpit** with five live displays, a terrain radar page, a missile warning panel with voice, automatic flares and
   jammer turrets.
+- **Fits on carriers**: the main rotor blades fold for a ship's lift and unfold again.
 - **Own flight model and sounds**, set against the public flight manual and made from real recordings.
 
 ![Soldiers sliding down the fast ropes](Preview/ropes.jpg)
@@ -38,11 +39,12 @@ To remove it, delete `MH60.dll`. Settings are in `BepInEx\config\local.uh60.cfg`
 
 | | |
 |---|---|
-| Gunner's seat | hold **Switch View** to go there and back; Next Weapon changes sides. The helicopter flies itself meanwhile: hover when slow, course and height when fast |
+| Gunner's seat | hold **Switch View** to go there and back; Next Weapon changes sides. You can also set a key of your own in the settings. The helicopter flies itself meanwhile: hover when slow, course and height when fast |
 | Cockpit or outside | tap **Switch View** |
 | Fast ropes | pick them like a weapon. Below 15 m and slowly, fire once: it brakes into a hover, the ropes drop and the men go. Fire again to stop them; hold for a second to let the empty ropes go |
 | On the ground | the same trigger sends the men out on foot |
 | New soldiers | get in at bases and ammunition trucks, where the game rearms you |
+| Cabin doors | the CABIN DOORS switch on the console between the pilots, or a key of your own. They stay open while ropes or men are in them |
 | Cockpit controls | point and click with the mouse, right click turns a knob back; on a gamepad press the right stick |
 | Change parts | click them on the helicopter in the aircraft menu: probe, hoist, doors, ropes, gun sights and more |
 
@@ -57,10 +59,15 @@ Shown in the [Configuration Manager](https://github.com/BepInEx/BepInEx.Configur
 | **Helicopter** | | |
 | `Doors open` | on | the cabin's sliding doors |
 | `Pilot doors off` | off | takes the cockpit doors off |
+| `Sideslip` | on | drifts a little to one side with level wings, like the real one; off = flies straight |
+| `Rope hover` | on | brakes and holds the hover for the ropes by itself; off = you hover yourself |
 | `Automatic flares` | on | one a second while a heat-seeking missile is after you |
 | `Warning voice` | 0.6 | loudness, 0 = silent |
 | `Voice calls radars and lasers` | on | off = missiles only |
 | `Loose gun` | 1 | how much the gun moves in the gunner's seat, 0 = fixed |
+| **Keybinds** | | |
+| `Cabin doors key` | none | opens and shuts the cabin doors |
+| `Gunner seat key` | none | key, mouse or controller button for the gunner's seat |
 | **Cockpit** | | |
 | `Display brightness` | 1 | all displays together |
 | `Cockpit lamps` | 1 | green lamps after dark, 0 = off |
@@ -69,7 +76,7 @@ Shown in the [Configuration Manager](https://github.com/BepInEx/BepInEx.Configur
 | **Multiplayer** | | |
 | `Black Hawk in games you host` | off | experimental, see below |
 
-`Show debug settings` opens everything else: flight tuning, single displays, rope behaviour.
+`Show debug settings` opens everything else: flight tuning, single displays, rope behaviour and how much the hover sways (`Hover: sway`).
 
 ## Multiplayer (experimental)
 
@@ -102,7 +109,7 @@ takes them out of the released `MH60.dll`.
 
 ```
 dotnet build UH60 -c Release -p:GameDir="<Nuclear Option folder>"
-python UH60/tools/recode.py UH60/bin/UH60.dll <released MH60.dll> 1.0.0 <new MH60.dll>
+python UH60/tools/recode.py UH60/bin/UH60.dll <released MH60.dll> 1.0.1 <new MH60.dll>
 ```
 
 `UH60` is the mod, `HeliKit` the helicopter code compiled into it, `UH60/shaders` the shader sources. Inside, the mod is still called

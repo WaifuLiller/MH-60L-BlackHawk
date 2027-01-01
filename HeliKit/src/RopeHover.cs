@@ -64,7 +64,7 @@ namespace HeliKit
             // The lever from where the game keeps it: with the map open or blacked out it does not read it, and the input is still what we gave. The stick then stays as it was left, too.
             var hands = new HoverHold.Hands { Pitch = inputs.pitch, Roll = inputs.roll, Yaw = inputs.yaw, Lever = Hand(pilot) };
             if (PlayerSettings.virtualJoystickEnabled) { if (DynamicMap.mapMaximized || RadialMenuMain.IsInUse()) hands.Pitch = hands.Roll = hands.Yaw = 0f; else if (CameraStateManager.cameraMode != CameraMode.cockpit) Centre(); }      // from outside the mouse cannot bring its stick back
-            hold.Pull = RopeTeam.Pull(Craft); HoverHold.Hands o = hold.Step(air, hands, Men, dt);
+            hold.Pull = RopeTeam.Pull(Craft); hold.Carried = Craft.GetMass() + RopeTeam.Off(Craft); HoverHold.Hands o = hold.Step(air, hands, Men, dt);
 
             still = hold.Steady && Mathf.Abs(v.y) < 0.7f ? still + dt : 0f;
             // Out of power it still comes down level, which is the best there is.

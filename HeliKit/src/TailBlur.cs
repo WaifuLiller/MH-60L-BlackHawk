@@ -15,6 +15,8 @@ namespace HeliKit
         /// <summary>Degrees to turn on. gap: degrees from blade to blade.</summary>
         internal static float Step(float rpm, float gap, float dt) => Mathf.Min(rpm * 6f * dt, gap * 0.381966f);
 
+        private void Awake() { if (Spin != null) angle = Spin.localEulerAngles.z; }
+
         // After the game's own turning in Update.
         private void LateUpdate()
         {

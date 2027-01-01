@@ -38,11 +38,23 @@ namespace HeliKit
             if (want == muted || held) return; if (!want) { Unmute(); return; } muted = true; if (Button == null) return;
             if (Button.Any) { foreach (IPad g in Pads) if (g.RightStick >= 0) Silence((Pad)g, false, g.RightStick); } else if (Button.On(Pads) is Pad p) Silence(p, Button.IsAxis, Button.Index);
         }
+        /// <summary>Does this button do that in the game as well. Also while it is silenced.</summary>
+        internal static bool Does(PadInput b, string action)
+        {
+            foreach (IPad g in Pads)
+            {
+                int i = b.Any ? g.RightStick : b.On(Pads) == g ? b.Index : -1; var p = (Pad)g; IList<ControllerElementIdentifier> of = b.IsAxis ? p.J.AxisElementIdentifiers : p.J.ButtonElementIdentifiers; if (i < 0 || i >= of.Count) continue;
+                foreach (ControllerMap map in GameManager.playerInput.controllers.maps.GetMaps(p.J)) foreach (ActionElementMap a in map.ElementMapsWithAction(action, false)) if (a.elementIdentifierId == of[i].id) return true;
+            }
+            return false;
+        }
         private static void Silence(Pad p, bool axis, int index)
         {
             IList<ControllerElementIdentifier> of = axis ? p.J.AxisElementIdentifiers : p.J.ButtonElementIdentifiers; if (index >= of.Count) return; int id = of[index].id;
             foreach (Player player in ReInput.players.AllPlayers) foreach (ControllerMap map in player.controllers.maps.GetMaps(p.J)) foreach (ActionElementMap a in map.AllMaps) if (a.enabled && a.elementIdentifierId == id) { a.enabled = false; silent.Add(a); }
         }
+        /// <summary>A control in the cockpit is pointed at.</summary>
+        internal static bool Points => muted;
         internal static void Unmute() { foreach (ActionElementMap a in silent) a.enabled = true; silent.Clear(); muted = false; }
     }
 }

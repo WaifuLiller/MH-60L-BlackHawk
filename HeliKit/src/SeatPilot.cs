@@ -27,7 +27,7 @@ namespace HeliKit
         internal bool Weak => most < 1f;                // the rotor is losing its speed
         internal bool Failing => most < 0.9f;           // and by more than a hard climb with all it carries takes from it
         internal bool Hovers => Speed < 1f;
-        private Vector3 way, wish, gain, lean, nose; private float learnt, wasLever = float.NaN, floor, most = 1f; private bool stands;
+        private readonly HoverDrift drift = new HoverDrift(); private Vector3 way, wish, gain, lean, nose; private float learnt, wasLever = float.NaN, floor, most = 1f; private bool stands;
 
         internal SeatPilot(HoverHold.Air a, float lever)
         {
@@ -54,20 +54,21 @@ namespace HeliKit
             gain += (Vector3.ClampMagnitude((want - wish) * HoverSettings.Ease, steep ? 4f : SeatPilotSettings.Gain) - gain) * Mathf.Min(HoverSettings.Soft * dt, 1f); wish += gain * dt;
             // Standing it keeps its spot; on the way the place does not matter, only the speed.
             bool still = want.sqrMagnitude < 0.01f && wish.sqrMagnitude < 0.01f; stands = still && (stands || v.sqrMagnitude < 0.25f); float keep = stands ? 1f : 1f - Mathf.Min(HoverSettings.Forget * dt, 1f);
-            way.x = way.x * keep + (wish.x - v.x) * dt; way.z = way.z * keep + (wish.z - v.z) * dt; Vector3 wrong = wish + Vector3.ClampMagnitude(Flat(way) * HoverSettings.Come, HoverSettings.Back) - v;
+            drift.Step(ahead, stands ? 0.5f : 0f, dt); Vector3 own = Flat(drift.Speed);      // less: he has to aim
+            way.x = way.x * keep + (wish.x + own.x - v.x) * dt; way.z = way.z * keep + (wish.z + own.z - v.z) * dt; Vector3 wrong = wish + own + Vector3.ClampMagnitude(Flat(way) * HoverSettings.Come, HoverSettings.Back) - v;
             if (wrong.sqrMagnitude < 4f || Vector3.Dot(lean, wrong) < 0f) lean = Vector3.ClampMagnitude(lean + wrong * (HoverSettings.Learn * dt), 4f);
-            Vector3 pull = Vector3.ClampMagnitude(lean + gain + right * (rate * fast * Vector3.Dot(wish, nose)) + Vector3.ClampMagnitude(wrong * HoverSettings.Hold, HoverSettings.Lean), SeatPilotSettings.Tilt);
+            Vector3 pull = Vector3.ClampMagnitude(lean + gain + Flat(drift.Gain) + right * (rate * fast * Vector3.Dot(wish, nose)) + Vector3.ClampMagnitude(wrong * HoverSettings.Hold, HoverSettings.Lean), SeatPilotSettings.Tilt);
             Vector3 lift = (Vector3.up * 9.81f + pull).normalized, tip = Vector3.Cross(a.Up, lift);
             HoverHold.Hands o; o.Pitch = Mathf.Clamp(Vector3.Dot(tip, a.Right) * HoverSettings.Turn / a.Rates.x, -1f, 1f); o.Roll = Mathf.Clamp(-Vector3.Dot(tip, a.Ahead) * HoverSettings.Turn / a.Rates.z, -1f, 1f);
             o.Yaw = Mathf.Clamp((Vector3.Cross(ahead, nose).y * 0.8f + rate) / a.Rates.y, -0.4f, 0.4f);
 
             // The height it had, over the sea and not over every hill, but never too near to what is below or ahead.
-            float moved = float.IsNaN(wasLever) ? 0f : (hands.Lever - wasLever) * SeatPilotSettings.Lever; wasLever = hands.Lever; way.y += moved - a.Speed.y * dt; if (moved != 0f && a.Height > 6f) floor = Mathf.Max(floor, 6f);
+            float moved = float.IsNaN(wasLever) ? 0f : (hands.Lever - wasLever) * SeatPilotSettings.Lever; wasLever = hands.Lever; way.y += moved + (drift.Speed.y - a.Speed.y) * dt; if (moved != 0f && a.Height > 6f) floor = Mathf.Max(floor, 6f);
             way.y = Mathf.Max(way.y, floor - a.Height);
-            float rise = Mathf.Clamp(way.y * HoverSettings.Near, -SeatPilotSettings.Down, SeatPilotSettings.Up); if (climb > rise) rise = Mathf.Min(climb, SeatPilotSettings.Up); rise -= a.Speed.y;
+            float rise = Mathf.Clamp(way.y * HoverSettings.Near, -SeatPilotSettings.Down, SeatPilotSettings.Up); if (climb > rise) rise = Mathf.Min(climb, SeatPilotSettings.Up); rise += drift.Speed.y - a.Speed.y;
             // Without the power to hold the height, a lever pulled further only stops the rotor, and then nothing carries it at all: so it comes down with the rotor's speed. What is lost of the height is not fetched back.
             most = rotor < SeatPilotSettings.Slack ? Mathf.Lerp(SeatPilotSettings.Low, 1f, Mathf.InverseLerp(SeatPilotSettings.Least, SeatPilotSettings.Slack, rotor)) : 1f; if (Weak) { way.y = Mathf.Min(way.y, 0f); if (rise > 0f) dt = 0f; }
-            learnt = Mathf.Clamp01(learnt + rise * HoverSettings.Trim * dt); o.Lever = Mathf.Min(Mathf.Clamp01(learnt / Mathf.Clamp(a.Up.y, 0.8f, 1f) + rise * HoverSettings.Grip), most); return o;
+            learnt = Mathf.Clamp01(learnt + rise * HoverSettings.Trim * dt); o.Lever = Mathf.Min(Mathf.Clamp01(learnt / Mathf.Clamp(a.Up.y, 0.8f, 1f) + rise * HoverSettings.Grip + drift.Lever), most); return o;
         }
 
         private static float Dead(float x) => Mathf.Sign(x) * Mathf.InverseLerp(HoverSettings.Dead, 1f, Mathf.Abs(x));

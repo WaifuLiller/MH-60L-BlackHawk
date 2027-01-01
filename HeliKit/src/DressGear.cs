@@ -103,6 +103,17 @@ namespace HeliKit
             return false;
         }
 
+        /// <summary>The game turns the steered wheel with the pedals in the air too. A real one is locked straight back before take-off: off the ground ours goes straight and stays so.
+        /// It reads no pedals for that moment, and they are put back right after. Not by changing the game's code: the F-4 Phantom mod rewrites the same line, and ours was then not found.</summary>
+        [HarmonyPatch(typeof(LandingGear), "FixedUpdate"), HarmonyPrefix]
+        private static void Straight(LandingGear __instance, ref ControlInputs ___controlInputs, out float __state)
+        {
+            __state = 0f; if (___controlInputs == null || !__instance.steering || __instance.compressionDistance > 0f || !Heli.Is(__instance.aircraft)) return;
+            __state = ___controlInputs.yaw; ___controlInputs.yaw = 0f;
+        }
+        [HarmonyPatch(typeof(LandingGear), "FixedUpdate"), HarmonyFinalizer]
+        private static void Back(ref ControlInputs ___controlInputs, float __state) { if (__state != 0f) ___controlInputs.yaw = __state; }
+
         /// <summary>The player's gear key does nothing in ours: the wheels are fixed and the lever, which only the sights follow, moves by itself. With that switched off (LeverUp 0) the key is the only hand on it and stays.</summary>
         [HarmonyPatch(typeof(PilotPlayerState), "PlayerControls"), HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> NoKey(IEnumerable<CodeInstruction> code)

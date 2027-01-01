@@ -220,6 +220,23 @@ namespace HeliKit
         [HarmonyPatch(typeof(LiveryBehaviour), "SetLivery"), HarmonyPostfix]
         private static void Loaded(LiveryBehaviour __instance, Aircraft ___aircraft, LiveryKey ___key, LiveryData livery) { try { Liveries.Loaded(___aircraft, ___key, livery); } catch (Exception e) { Heli.WarnOnce($"{Heli.Key}: a livery could not be put on: {e}"); } }
 
+        // The game starts every aircraft in a livery drawn by lot, and forgets one picked in the menu unless a weapon is changed after it: the next start is drawn again. Ours starts in the standard paint and keeps what was picked.
+        private static string picked;
+        [HarmonyPatch(typeof(LoadoutSelector), nameof(LoadoutSelector.LoadDefaults)), HarmonyPrefix]
+        private static void Start(LoadoutSelector __instance)
+        {
+            Aircraft a = __instance.aircraft; if (Liveries.Places.Count == 0 || a == null || !Heli.Is(a) || GameManager.aircraftCustomization.ContainsKey(a.definition)) return;
+            AircraftParameters p = a.definition.aircraftParameters; int at = picked == null ? 0 : Mathf.Max(0, __instance.liveryOptions.FindIndex(o => o.label == picked));
+            GameManager.aircraftCustomization[a.definition] = new AircraftCustomization(p.DefaultPlayerLoadout, p.DefaultFuelLevel, at);
+        }
+        [HarmonyPatch(typeof(LoadoutSelector), nameof(LoadoutSelector.SelectLivery)), HarmonyPostfix]
+        private static void Picked(LoadoutSelector __instance)
+        {
+            Aircraft a = __instance.aircraft; if (a == null || !Heli.Is(a)) return; int at = __instance.liveryDropdown.value;
+            if (at >= 0 && at < __instance.liveryOptions.Count) picked = __instance.liveryOptions[at].label;
+            if (GameManager.aircraftCustomization.TryGetValue(a.definition, out AircraftCustomization c)) c.livery = at;
+        }
+
         /// <summary>Whenever weapons have been hung up: wings and mounts that just came want it too.</summary>
         [HarmonyPatch(typeof(WeaponManager), nameof(WeaponManager.UpdateColorables)), HarmonyPostfix]
         private static void Hung(WeaponManager __instance) { if (__instance.aircraft != null && __instance.aircraft.TryGetComponent(out LiveryWear w) && w.Sheet != null) w.Put(); }

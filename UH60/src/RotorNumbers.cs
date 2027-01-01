@@ -28,8 +28,18 @@ namespace UH60
             Rotor.HoverThrottle = 0.65f;
             // Set against the flight manual's power table, 0 to 155 kt at 7.3 and 9.1 t (E:\UH60\flight): within 3 % of torque. The gearbox may give 120 % up to 40 kt and 100 % from 80 kt.
             Rotor.DownwashFactor = 1.5f; Rotor.DragRise = 145f; Rotor.DragRiseFrom = 0.22f; Rotor.FastPower = 0.82f; Rotor.ClimbLoss = 0.28f; Rotor.LeverTime = 0.15f; Rotor.Shudder = 1f;
+            Rotor.Ease = 0.5f;        // the lean in the hover from 3 to about 1.5 degrees, as the author wants it; the real one has 2 to 3 in flight records, 1 to 2.5 in films
             Tail.FinShare = 0.3f; Tail.SideAir = 400f; Tail.Astern = 0.9f;
 
+            // Folding, for a ship's lifts: about the two real pins, one of which is pulled. Clear of hull, head and each other all the way (work\fold\m1.py)
+            RotorFold.Parked = 45f; RotorFold.Pin = 0.364f; RotorFold.Blades = new[]
+            {
+                new RotorFold.Blade { Swing = -45f, Roll = -55f, SwingFrom = 0.3f, SwingTo = 0.86f, RollFrom = 0.52f, RollTo = 0.96f, Side = -0.052f },
+                new RotorFold.Blade { Swing = 45f, Roll = -55f, SwingFrom = 0.34f, SwingTo = 0.9f, RollFrom = 0.56f, RollTo = 1f, Side = 0.052f },
+                new RotorFold.Blade { Swing = 125f, Roll = -65f, SwingFrom = 0.04f, SwingTo = 0.86f, RollFrom = 0.5f, RollTo = 0.96f, Side = 0.052f },
+                new RotorFold.Blade { Swing = -125f, Roll = -50f, SwingFrom = 0f, SwingTo = 0.82f, RollFrom = 0.46f, RollTo = 0.92f, Side = -0.052f },
+            };
+            Tail.Parked = 42f;
             Tail.Area = 8.8f; Tail.Power = 480000f;                 // up to 17 kN; the real one tops out near 13, but the game's loses more when the rotor slows
             Tail.Gearing = 4.62f; Tail.Pedal = 9000f; Tail.FinAngle = 4f;
             Tail.BlurPlanes = new[] { -0.024f, 0.024f }; Tail.BlurFrom = 0.12f; Tail.BlurTo = 1.70f; Tail.BlurHalf = 0.02f;      // the two crossed pairs; as in blender\tail_blur.py

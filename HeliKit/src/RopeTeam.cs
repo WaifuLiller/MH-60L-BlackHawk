@@ -259,8 +259,10 @@ namespace HeliKit
 
         // --- their weight where they are
 
-        private float bears; private Vector3 turning, trimmed; private Vector2 pull;
+        private float bears, off; private Vector3 turning, trimmed; private Vector2 pull;
         /// <summary>kNm by which the men pull it over to the right (x) and forwards (y), for the rope hover, which gives way to it.</summary>
+        /// <summary>kg that hang on it more (or less, below zero) than the game counts.</summary>
+        internal static float Off(Aircraft craft) { foreach (RopeTeam t in all) if (ReferenceEquals(t.craft, craft)) return t.off; return 0f; }
         internal static Vector2 Pull(Aircraft craft) { foreach (RopeTeam t in all) if (ReferenceEquals(t.craft, craft)) return t.pull; return Vector2.zero; }
 
         /// <summary>
@@ -283,9 +285,9 @@ namespace HeliKit
         internal static void Weigh() { foreach (RopeTeam t in all) t.Bear(Time.fixedDeltaTime); }
         private void Bear(float dt)
         {
-            bool begins = bears <= 0f; bears = Holds && (Stirring || Hanging || Quiet < 2f) ? 1f : Mathf.Max(0f, bears - dt / 3f); if (bears <= 0f || !Holds) { bears = 0f; turning = Vector3.zero; pull = Vector2.zero; return; }
-            var body = loads[0].Place.part.rb; if (body == null || body.isKinematic || !craft.LocalSim) { pull = Vector2.zero; return; }
-            Vector3 down = space.InverseTransformDirection(Vector3.down); Burden(space.InverseTransformPoint(body.worldCenterOfMass), down, out Vector3 push, out Vector3 turn); if (begins) trimmed = turn; turn -= trimmed; turning += (turn - turning) * Mathf.Min(dt / 0.12f, 1f);      // nobody's weight leaps from one place to another
+            bool begins = bears <= 0f; bears = Holds && (Stirring || Hanging || Quiet < 2f) ? 1f : Mathf.Max(0f, bears - dt / 3f); if (bears <= 0f || !Holds) { bears = off = 0f; turning = Vector3.zero; pull = Vector2.zero; return; }
+            var body = loads[0].Place.part.rb; if (body == null || body.isKinematic || !craft.LocalSim) { off = 0f; pull = Vector2.zero; return; }
+            Vector3 down = space.InverseTransformDirection(Vector3.down); Burden(space.InverseTransformPoint(body.worldCenterOfMass), down, out Vector3 push, out Vector3 turn); if (begins) trimmed = turn; off = Vector3.Dot(push, down) * bears; turn -= trimmed; turning += (turn - turning) * Mathf.Min(dt / 0.12f, 1f);      // nobody's weight leaps from one place to another
             body.AddForce(space.TransformDirection(push) * (9.81f * bears)); body.AddTorque(space.TransformDirection(turning) * (9.81f * bears)); pull = new Vector2(-turning.z, turning.x) * (0.00981f * bears);
         }
 

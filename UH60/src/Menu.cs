@@ -12,7 +12,7 @@ namespace UH60
     /// </summary>
     internal static class Menu
     {
-        internal const string Craft = "Helicopter", Cockpit = "Cockpit", Clicking = "Cockpit clicking", Seat = "Gunner's seat", Online = "Multiplayer";
+        internal const string Craft = "Helicopter", Cockpit = "Cockpit", Clicking = "Cockpit clicking", Seat = "Gunner's seat", Online = "Multiplayer", Keys = "Keybinds";
         internal const string Debug = "Debug", DebugCockpit = "Debug: cockpit", DebugFlight = "Debug: flight", DebugRopes = "Debug: fast ropes", DebugOther = "Debug: other";
         private const string Window = "com.bepis.bepinex.configurationmanager";
         private static readonly List<ConfigurationManagerAttributes> folded = new List<ConfigurationManagerAttributes>();

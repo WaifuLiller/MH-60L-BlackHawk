@@ -27,6 +27,7 @@ namespace HeliKit
         // Set by the mod before Registry.Register.
         internal static readonly Dictionary<string, PartNumbers> Parts = new Dictionary<string, PartNumbers>();
         internal static readonly Dictionary<string, float> Fuel = new Dictionary<string, float>();      // kg by part; a tank not named here is taken out
+        internal static float? TankAlong;       // where the real tanks lie fore and aft, model space: the fuel weighs there, not where the game's tank sits. None: with the part that holds it
         internal static bool OneEngine;             // the right one's power and gauge are taken out; its three parts stay, as the network counts them
         internal static bool KeepJammer = true;     // the base's own radar jammer
         /// <summary>Places the model has no marker for: a piece of the model may be missing, or a mod may not want to draw one.</summary>

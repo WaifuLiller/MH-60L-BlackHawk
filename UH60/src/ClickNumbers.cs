@@ -30,7 +30,7 @@ namespace UH60
             // The knobs at the end of the two engine levers; they hang from the roof and swing. The game has one ignition for both engines.
             s.Add(new ClickPick.Spot { Rides = "lever_engine_1", At = new Vector3(-0.024f, 1.908f, 3.057f), Ball = true, Half = new Vector2(0.020f, 0f), Act = Click.Engines });
             s.Add(new ClickPick.Spot { Rides = "lever_engine_2", At = new Vector3(0.024f, 1.908f, 3.057f), Ball = true, Half = new Vector2(0.020f, 0f), Act = Click.Engines });
-            Controls(up, outward); Warner(outward);
+            Controls(up, outward); Warner(outward); Cabin();
             // The nose radar's two boxes, on whichever display shows its page.
             Click.Controls.Add(new ClickControl { Says = () => "RADAR RANGE: " + Far(), Do = (w, r) => SetRadarRange(ClickSteps.Next(TerrainRadar.Ranges, TerrainRadar.RangeMiles, w, r)) }); Click.Controls.Add(new ClickControl { Says = () => "CLEARANCE: " + High(), Do = (w, r) => SetRadarClear(ClickSteps.Next(TerrainRadar.Clears, TerrainRadar.ClearFeet, w, r)) });
             for (int d = 0; d < Displays.Length; d++) for (int b = 0; b < 2; b++)
@@ -93,6 +93,9 @@ namespace UH60
             Add(new ClickControl { Piece = "guard_ripple", Axis = Vector3.right, Turn = () => WarnerPanel.Open ? LidOpen : 0f, Says = () => WarnerPanel.Open ? "RIPPLE: CLOSE GUARD" : "RIPPLE: OPEN GUARD", Do = (w, r) => WarnerPanel.Lid() }, new ClickPick.Spot { At = at(-43f, -9f, 21f), Ball = true, Half = new Vector2(0.0120f, 0f) });
             Add(new ClickControl { Piece = "switch_ripple", Axis = Vector3.right, Turn = () => WarnerPanel.Ripple ? Throw : 0f, Says = () => WarnerPanel.Ripple ? "RIPPLE: STOP" : MayRipple() ? "RIPPLE: ALL FLARES" : "RIPPLE: IN FLIGHT, WITH FLARES", Do = (w, r) => WarnerPanel.Ripple = !WarnerPanel.Ripple && MayRipple() }, new ClickPick.Spot { At = at(-43f, -9f, 10f), Ball = true, Half = new Vector2(0.0085f, 0f), If = () => WarnerPanel.Open });
         }
+        // The cabin doors: two of the console's toggles made way for it (tools\cut_doors.py).
+        internal static Func<bool> DoorsOpen = () => true, DoorsHeld = () => false; internal static Action Doors;
+        private static void Cabin() => Add(new ClickControl { Piece = "switch_doors", Axis = Vector3.right, Turn = () => DoorsOpen() ? Throw : 0f, Says = () => "CABIN DOORS: " + (DoorsHeld() ? "IN USE, STAY OPEN" : DoorsOpen() ? "OPEN" : "SHUT"), Do = (w, r) => Doors?.Invoke() }, new ClickPick.Spot { At = new Vector3(-0.0025f, 1.12019f, 2.84861f), Ball = true, Half = new Vector2(0.0110f, 0f) });
         private static void Add(ClickControl c, ClickPick.Spot s) { s.Rides = c.Piece; s.Act = Click.Use; s.Which = Click.Controls.Count; Click.Controls.Add(c); CockpitFit.Riding.Add(c.Piece); ClickPick.Spots.Add(s); }
     }
 }

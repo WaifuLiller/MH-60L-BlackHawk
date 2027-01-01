@@ -16,11 +16,12 @@ namespace UH60
             // name, kg, centre of mass, box its weight is spread over, drag, wing, joint. Drag and wing as the game counts them (m2): it halves the drag areas, so 4.8 in all is the
             // UH-60's flat plate of 2.4. For the rotor head Rotor.HubDrag counts instead of the 1.0 here, with the blades' share in it. The 25 kg of a wing or 12 of a wing tip are the ESSS itself; Stores may take them off again.
             // The centre part's figures are what is left over for 5350 kg without the pilots with the centre of mass at (0, 1.59, -0.49).
-            Dress.Part("root", 1549f, V(0f, 1.182f, -0.341f), V(1.9f, 1.7f, 3.8f), 0.80f, 2.0f);
+            // The hull's side surfaces stand straight along it: the Chicane's lean 5 to 8 degrees, which pushed ours sideways in fast flight (5 degrees of bank at 120 kt, the real one 1.5).
+            Dress.Part("root", 1549f, V(0f, 1.182f, -0.341f), V(1.9f, 1.7f, 3.8f), 0.80f, 2.0f, lift: V(0f, 0f, 90f));
             // With both pilots in it, 218 kg at (0, 1.30, 2.75): 109 kg (240 lb) a man with his gear, as the Army's CH-47 manual counts a combat soldier; the UH-60's own figure for crew was not found. The bare part: 330 kg at (0, 1.25, 2.90). A gunner comes with his gun.
             Dress.Part("cockpit_R", 548f, V(0f, 1.270f, 2.840f), V(1.9f, 1.0f, 1.3f), 0.25f);
             Dress.Part("cockpit_F", 180f, V(0f, 0.75f, 2.90f), V(1.9f, 0.4f, 1.3f), 0.15f);
-            Dress.Part("canopyframe", 60f, V(0f, 1.70f, 3.10f), V(1.9f, 0.7f, 1.3f), 0.25f, 0.5f);
+            Dress.Part("canopyframe", 60f, V(0f, 1.70f, 3.10f), V(1.9f, 0.7f, 1.3f), 0.25f, 0.5f, lift: V(0f, 0f, 90f));
             Dress.Part("nose", 130f, V(0f, 0.95f, 3.95f), V(1.4f, 0.9f, 0.9f), 0.30f);
             Dress.Part("turretMount", 40f, V(0f, 0.55f, 3.20f), V(0.6f, 0.25f, 0.7f), 0.02f);
             Dress.Part("shoulder_L", 230f, V(-1.10f, 0.85f, 1.60f), V(0.5f, 1.3f, 1.1f), 0.33f);
@@ -39,14 +40,16 @@ namespace UH60
             Dress.Part("wingtip_R", 12f, V(2.80f, 1.60f, 1.00f), V(0.8f, 0.3f, 0.6f), 0.04f, 0.2f, lift: V(0f, 0f, 0f));
             // Wider than the real head, for its inertia only: PhysX stops any body at 14 rad/s in a step before the joint holds it, and a light head would lose rotor torque to that (tools\flexsim).
             Dress.Part("rotorhub", 480f, V(0f, 3.31f, 0f), V(3.0f, 0.5f, 3.0f), 1.00f);
-            Dress.Part("tail_F", 330f, V(0f, 1.45f, -2.60f), V(1.9f, 1.5f, 2.2f), 0.15f, 1.5f, joint: 2f);
+            Dress.Part("tail_F", 330f, V(0f, 1.45f, -2.60f), V(1.9f, 1.5f, 2.2f), 0.15f, 1.5f, joint: 2f, lift: V(0f, 0f, 90f));
             Dress.Part("tail_R", 200f, V(0f, 1.35f, -5.60f), V(0.8f, 0.9f, 4.2f), 0.15f, joint: 0.35f);      // snaps from about 12 m/s down, where the real one is no longer meant to stay whole; seven times that and it outlived any crash
             Dress.Part("tailrotor", 180f, V(0f, 2.30f, -9.30f), V(0.4f, 2.2f, 1.9f), 0.20f, 1.5f, joint: 1.3f);
             Dress.Part("tailfin", 25f, V(0f, 3.60f, -10.05f), V(0.3f, 0.6f, 1.2f), 0.05f, 0.45f);
             Dress.Part("elevator_L", 26f, V(-1.19f, 1.51f, -9.35f), V(2.0f, 0.15f, 0.9f), 0.02f, 2.09f, at: V(-0.20f, 1.51f, -9.12f));
             Dress.Part("elevator_R", 26f, V(1.19f, 1.51f, -9.35f), V(2.0f, 0.15f, 0.9f), 0.02f, 2.09f, at: V(0.20f, 1.51f, -9.12f));
 
-            // The real tanks are behind the cabin; the game's three sit in the middle and in the cabin walls, 0.4 m further forward.
+            // The real tanks are behind the cabin; the game's three sit in the middle and in the cabin walls. Their weight goes where the real ones are, 2.03 m behind the shaft: the
+            // manual's Figure 6-2 gives 1,700 lb a moment of 716,000 in lb, so station 421 (shaft 341.2). Loaded, that puts the centre of mass near the real one's 0.49 m.
+            Dress.TankAlong = -2.03f;
             Dress.Fuel["root"] = 500f; Dress.Fuel["weaponbay_L"] = 300f; Dress.Fuel["weaponbay_R"] = 300f;
 
             Dress.Tank = (50f, 0.08f, 50f, 1000f, 10f, 300f, 0.8f);      // one 30 mm shell in the cabin wall, where the tanks are, burned it down two times in three (Chicane 1 in 15); now 1 in 8: D:\UH60dmg2\hits

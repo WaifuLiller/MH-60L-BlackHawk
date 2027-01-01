@@ -61,6 +61,13 @@ namespace HeliKit
             root = System.Array.Find(Parts, p => p != null && p.transform == transform); if (root != null) root.onApplyDamage += Crushed; Craft.onDisableUnit += Down;
             for (int i = 0; i < own.Length; i++) for (int k = i + 1; k < own.Length; k++) Physics.IgnoreCollision(own[i], own[k], true);
             if (Dress.DoorsOpen) for (int i = 0; i < Doors.Length; i++) Doors[i].localPosition = DoorWay[i];
+            tanks = Parts.Select(p => p != null ? p.GetComponent<FuelTank>() : null).ToArray(); dry = new Vector3[Parts.Length]; full = new Vector3[Parts.Length];
+            for (int i = 0; i < Parts.Length; i++)
+            {
+                if (tanks[i] == null || Parts[i].centerOfMass == null || !Dress.TankAlong.HasValue) { tanks[i] = null; continue; }
+                dry[i] = Parts[i].centerOfMass.localPosition; Vector3 at = transform.InverseTransformPoint(Parts[i].centerOfMass.position); at.z = Dress.TankAlong.Value + Fit.z;
+                full[i] = Parts[i].centerOfMass.parent.InverseTransformPoint(transform.TransformPoint(at));
+            }
             armRest = Arms.Select((a, i) => transform.InverseTransformVector(ArmWheels[i].position - a.position)).ToArray();
         }
 
@@ -154,9 +161,18 @@ namespace HeliKit
             }
         }
 
+        private FuelTank[] tanks; private Vector3[] dry, full;
+        /// <summary>The fuel weighs where the real tanks are, and less as it burns: a part's centre of mass lies between its own and its tank's.</summary>
+        private void Fuel(int i)
+        {
+            AeroPart p = Parts[i]; if (tanks == null || tanks[i] == null || p == null || p.centerOfMass == null || p.mass <= 0f) return;
+            p.centerOfMass.localPosition = Vector3.Lerp(dry[i], full[i], tanks[i].fuelMass / p.mass);
+        }
+
         /// <summary>With single bodies the game works inertia out from the colliders, and forgets the root's centre of mass.</summary>
         private void Weigh()
         {
+            for (int i = 0; i < Parts.Length; i++) Fuel(i);      // with one body the game works it out from these right after this
             if (Craft.simplePhysics) return;
             weighed = new float[Parts.Length];
             for (int i = 0; i < Parts.Length; i++)
@@ -177,6 +193,7 @@ namespace HeliKit
                 AeroPart p = Parts[i]; if (weighed[i] <= 0f || p == null || p.rb == null || p.IsDetached() || p.rb.gameObject != p.gameObject) continue;
                 float m = p.rb.mass; if (Mathf.Abs(m - weighed[i]) <= 0.01f * weighed[i]) continue;
                 p.rb.inertiaTensor = Spread[i] * m; weighed[i] = m;
+                if (tanks[i] != null) { Fuel(i); p.rb.centerOfMass = p.transform.InverseTransformPoint(p.centerOfMass.position); }
             }
         }
 
@@ -189,8 +206,16 @@ namespace HeliKit
             yield return new WaitForSeconds(3f); Dump("3 s later", false);
         }
 
+        /// <summary>Centre of mass of what still hangs together, in the world, and how it moves.</summary>
+        internal void Middle(out Vector3 at, out Vector3 v, out float kg)
+        {
+            at = v = Vector3.zero; kg = 0f; for (int i = 0; i < Parts.Length; i++) { AeroPart p = Parts[i]; if (p == null || p.rb == null || p.IsDetached()) continue; float w = p.mass; Vector3 c = p.CenterOfMass.position; at += c * w; v += p.rb.GetPointVelocity(c) * w; kg += w; }
+            if (kg > 0f) { at /= kg; v /= kg; } else at = transform.position;
+        }
+
         private void Update()
         {
+            if (CabinDoors.Key != null && CabinDoors.Key() && GameManager.IsLocalAircraft(Craft)) CabinDoors.Press(this);
             if (Time.time < nextLook || Dress.LeverUp <= 0f) return;
             nextLook = Time.time + 0.25f;
             if (!GameManager.IsLocalAircraft(Craft) || Craft.disabled || !Craft.LocalSim) return;

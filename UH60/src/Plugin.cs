@@ -14,8 +14,9 @@ namespace UH60
     [BepInPlugin(Id, "MH-60L", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        private const string Id = "local.uh60", Version = "1.0.0";
+        private const string Id = "local.uh60", Version = "1.0.1";
         private Harmony harmony; private bool quitting; private float nextCheck; private int failed;
+        private ConfigEntry<KeyboardShortcut> doorKey; private ConfigEntry<bool> sideslip;
         private ConfigEntry<bool> doors, pilotDoors, log, flight, gunners, clicks; private ConfigEntry<string> parts; private ConfigEntry<float> leverUp, looseGun, sightLight;
 
         private void Awake()
@@ -40,7 +41,7 @@ namespace UH60
 
             Online.Version = Version; Online.Wanted = together.Value; Online.Begin();
             harmony = new Harmony(Id);
-            harmony.PatchAll(typeof(Patches)); harmony.PatchAll(typeof(HeadPatch)); harmony.PatchAll(typeof(GearPatch)); harmony.PatchAll(typeof(RotorPatch)); harmony.PatchAll(typeof(RoundStart)); harmony.PatchAll(typeof(OwnRounds)); harmony.PatchAll(typeof(BlastOnce)); harmony.PatchAll(typeof(HurtPatch)); harmony.PatchAll(typeof(FuelBurn)); harmony.PatchAll(typeof(HoverPatch)); harmony.PatchAll(typeof(TeamPatch)); harmony.PatchAll(typeof(ExitPatch)); harmony.PatchAll(typeof(GroundPatch)); harmony.PatchAll(typeof(SeatPatch)); harmony.PatchAll(typeof(SightPatch)); harmony.PatchAll(typeof(WingPatch)); harmony.PatchAll(typeof(SkinPatch)); harmony.PatchAll(typeof(LiveryPatch)); harmony.PatchAll(typeof(OnlinePatch));
+            harmony.PatchAll(typeof(Patches)); harmony.PatchAll(typeof(HeadPatch)); harmony.PatchAll(typeof(GearPatch)); harmony.PatchAll(typeof(RotorPatch)); harmony.PatchAll(typeof(LiftSpawn)); harmony.PatchAll(typeof(HungLooks)); harmony.PatchAll(typeof(RoundStart)); harmony.PatchAll(typeof(OwnRounds)); harmony.PatchAll(typeof(BlastOnce)); harmony.PatchAll(typeof(HurtPatch)); harmony.PatchAll(typeof(FuelBurn)); harmony.PatchAll(typeof(HoverPatch)); harmony.PatchAll(typeof(TeamPatch)); harmony.PatchAll(typeof(ExitPatch)); harmony.PatchAll(typeof(GroundPatch)); harmony.PatchAll(typeof(SeatPatch)); harmony.PatchAll(typeof(SightPatch)); harmony.PatchAll(typeof(WingPatch)); harmony.PatchAll(typeof(SkinPatch)); harmony.PatchAll(typeof(LiveryPatch)); harmony.PatchAll(typeof(OnlinePatch));
             if (Encyclopedia.Lookup != null && Encyclopedia.Lookup.Count > 0) { Registry.Register(Encyclopedia.i); if (Registry.Registered) Rotor.AdoptAll(); }
             Logger.LogInfo($"MH-60L {Version} loaded.");
         }
@@ -50,6 +51,9 @@ namespace UH60
         private void CraftSettings()
         {
             doors = Config.Bind("UH-60L", "Doors open", true, Menu.Row(Menu.Craft, "The cabin's sliding doors stand open. Changes at once, on all helicopters of this kind. Yours can also be clicked in the aircraft menu; what you did last counts."));
+            doorKey = Config.Bind("UH-60L", "Cabin doors key", KeyboardShortcut.Empty, Menu.Row(Menu.Keys, "Opens and shuts your cabin doors in flight. None as it comes; the CABIN DOORS switch on the console between the pilots does the same. They stay open while ropes or men are in them."));
+            CabinDoors.Key = () => doorKey.Value.MainKey != KeyCode.None && Input.GetKeyDown(doorKey.Value.MainKey) && doorKey.Value.Modifiers.All(Input.GetKey); ClickNumbers.DoorsOpen = () => CabinDoors.Open; ClickNumbers.DoorsHeld = () => CabinDoors.Held; ClickNumbers.Doors = CabinDoors.Toggle;
+            sideslip = Config.Bind("UH-60L", "Sideslip", true, Menu.Row(Menu.Craft, "On: as on the real one, it drifts to one side with level wings: to the right in the hover, a little to the left when fast. Off: with level wings it goes straight. Only the helicopter you fly. Changes at once."));
             pilotDoors = Config.Bind("UH-60L", "Pilot doors off", false, Menu.Row(Menu.Craft, "Takes the two cockpit doors off, as crews do in warm places. Changes at once, on all helicopters of this kind. Yours can also be clicked in the aircraft menu; what you did last counts."));
             autoFlares = Config.Bind("Cockpit", "Automatic flares", true, Menu.Row(Menu.Craft, "While a heat-seeking missile is after you, one flare a second, left and right in turn, in the air with the power on (R on the missile warning panel). Off: only by hand. The ARM switch on the console's flare panel does the same."));
             voice = Config.Bind("Cockpit", "Warning voice", 0.6f, Menu.Row(Menu.Craft, "How loud the voice calls missiles, radars and lasers. 0: silent. The AUDIO knob on the missile warning panel turns it too. The game's own sliders for missile and radar warnings count too.", new AcceptableValueRange<float>(0f, 1f)));
@@ -62,12 +66,13 @@ namespace UH60
             mapRange = Config.Bind("Cockpit", "Map range", 10f, Menu.Row(Menu.Cockpit, "Kilometres to the outer ring of the moving map.", new AcceptableValueRange<float>(1f, 80f)));
             click = Config.Bind("Cockpit", "Clickable", true, Menu.Row(Menu.Clicking, "The words and keys of the five big displays and the engine levers, the master caution light, the screen brightness, wiper and panel light knobs, the missile warning panel and the console's flare switches can be clicked, with the mouse or a controller.", name: "Clickable cockpit"));
             clickLook = Config.Bind("Cockpit", "Click where you look", false, Menu.Row(Menu.Clicking, "On: the dot stays in the middle of the view, you look at a control and click. Off: with a head tracker the mouse moves the dot; without one the mouse turns the view, so the dot is in the middle anyway."));
-            clickKey = Config.Bind("Cockpit", "Click button", KeyCode.Mouse0, Menu.Row(Menu.Clicking, "What clicks. For a button on the stick: JoystickButton0 and up. If the same button does something in the game too, it does both."));
-            clickBack = Config.Bind("Cockpit", "Click back button", KeyCode.Mouse1, Menu.Row(Menu.Clicking, "Turns a knob one step back; the click button turns it one on, and from the last step to the first."));
-            clickPad = Config.Bind("Cockpit", "Controller click button", PadInput.RightStick, Menu.Row(Menu.Clicking, "A button on a controller, stick or throttle that clicks as well. As it comes: the right stick pressed in, on any gamepad. Choose: press the one you want instead; the D-pad and triggers can be used too. While you point at a control it does nothing else in the game. Choose it on the ground: the game hears the press as well.", draw: e => Choose(e, false)));
-            clickStick = Config.Bind("Cockpit", "Controller dot stick", "", Menu.Row(Menu.Clicking, "A small stick, hat or D-pad that moves the dot, also without a head tracker. Take one that does nothing else in the game: it keeps doing that too.", draw: e => Choose(e, true)));
+            clickKey = Config.Bind("Cockpit", "Click button", KeyCode.Mouse0, Menu.Row(Menu.Keys, "What clicks. For a button on the stick: JoystickButton0 and up. If the same button does something in the game too, it does both.", name: "Cockpit click button"));
+            clickBack = Config.Bind("Cockpit", "Click back button", KeyCode.Mouse1, Menu.Row(Menu.Keys, "Turns a knob one step back; the click button turns it one on, and from the last step to the first.", name: "Cockpit click back button"));
+            clickPad = Config.Bind("Cockpit", "Controller click button", PadInput.RightStick, Menu.Row(Menu.Keys, "A button on a controller, stick or throttle that clicks as well. As it comes: the right stick pressed in, on any gamepad. Choose: press the one you want instead; the D-pad and triggers can be used too. While you point at a control it does nothing else in the game. Choose it on the ground: the game hears the press as well.", name: "Cockpit click button, controller", draw: e => Choose(e, false)));
+            clickStick = Config.Bind("Cockpit", "Controller dot stick", "", Menu.Row(Menu.Keys, "A small stick, hat or D-pad that moves the dot, also without a head tracker. Take one that does nothing else in the game: it keeps doing that too.", name: "Cockpit dot stick, controller", draw: e => Choose(e, true)));
             clickSpeed = Config.Bind("Cockpit", "Dot speed", 1f, Menu.Row(Menu.Clicking, "How far the mouse or the stick moves the dot.", new AcceptableValueRange<float>(0.2f, 4f)));
-            looseGun = Config.Bind("UH-60L", "Loose gun", 1f, Menu.Row(Menu.Seat, "In the gunner's seat (hold Switch View to go there and back): how far the gun hangs behind your eyes, trembles while it fires, and how much the view moves with the helmet. 0: the gun is fixed to the view. Changes at once.", new AcceptableValueRange<float>(0f, 2f)));
+            seatKey = Config.Bind("UH-60L", "Gunner seat key", "", Menu.Row(Menu.Keys, "Press once to go to the door gun, again to go back. Choose: press a key, a mouse button or a button on a controller. None: hold Switch View instead. With a key chosen here, holding Switch View opens the game's camera menu again. Take one that does nothing else in the game.", name: "Gunner's seat key", draw: ChooseKey));
+            looseGun = Config.Bind("UH-60L", "Loose gun", 1f, Menu.Row(Menu.Seat, "In the gunner's seat (hold Switch View to go there and back, or press your own key if you chose one): how far the gun hangs behind your eyes, trembles while it fires, and how much the view moves with the helmet. 0: the gun is fixed to the view. Changes at once.", new AcceptableValueRange<float>(0f, 2f)));
             together = Config.Bind("Multiplayer", "Black Hawk in games you host (experimental)", false, Menu.Row(Menu.Online, "EXPERIMENTAL, expect faults. On: in multiplayer games you host, everyone can fly the MH-60L. Everyone who joins needs this mod in the same version; others are told so and cannot join. Joining somebody else needs no setting: if the host has it on, you have it too. Fast ropes, soldiers and door men stay single player. Counts from the next game you open.", name: "Host with the Black Hawk (experimental)"));
             debug = Menu.Button(Config);
             displays = Config.Bind("Cockpit", "Live displays", true, Menu.Row(Menu.DebugCockpit, "The displays show the flight. Off: the game's own target screen on the pilot's inner display. Changes at once, like all in this group."));
@@ -89,7 +94,7 @@ namespace UH60
         }
         /// <summary>Bound with the helicopter's own settings, though it sits with the ropes in the file.</summary>
         private void RopeHoverRow() => Switch(Rope, "Rope hover", HoverSettings.On, v => HoverSettings.On = v, "The first press brakes into a hover over one spot and throws the ropes when steady; the stick then moves the spot. Off: the ropes fall at once and you hover yourself.", Menu.Craft);
-        private ConfigEntry<bool> debug; private ConfigEntry<string> clickPad, clickStick; private PadChoice choice; private ConfigEntryBase choosing;
+        private ConfigEntry<bool> debug; private ConfigEntry<string> clickPad, clickStick, seatKey; private PadChoice choice; private ConfigEntryBase choosing;
         /// <summary>The row in the settings window: what is chosen, and a button to choose by pressing.</summary>
         private void Choose(ConfigEntryBase e, bool stick)
         {
@@ -101,6 +106,17 @@ namespace UH60
             }
             GUILayout.Label(mine && choice != null ? "Now " + choice.Asks + " ..." : now == PadInput.RightStick ? "Right stick click, any gamepad" : p.Length == 4 ? $"{p[0].Trim()}: {p[1].Trim()}{(stick ? " and the rest" : "")}" : "none", GUILayout.ExpandWidth(true));
             if (GUILayout.Button(mine ? "Stop" : "Choose", GUILayout.ExpandWidth(false))) { choosing = mine ? null : e; choice = mine ? null : new PadChoice(stick); }
+            if (GUILayout.Button("None", GUILayout.ExpandWidth(false))) { if (mine) { choosing = null; choice = null; } e.BoxedValue = ""; }
+        }
+        /// <summary>The same for the gunner's seat, where a key will do as well.</summary>
+        private void ChooseKey(ConfigEntryBase e)
+        {
+            bool mine = choosing == e && choice != null; Event now = Event.current;
+            if (mine && now.type == EventType.KeyDown && now.keyCode == KeyCode.Escape) { choosing = null; choice = null; now.Use(); }
+            else if (mine && SeatKey.From(now) is SeatKey k) { e.BoxedValue = k.ToString(); choosing = null; choice = null; now.Use(); }
+            else if (mine && now.type == EventType.Repaint) { choice.Step(ClickPad.Pads, Time.unscaledTime); if (choice.Done) e.BoxedValue = choice.Result; if (choice.Done || choice.GaveUp) { choosing = null; choice = null; } }
+            GUILayout.Label(mine ? "Now press the key or button ..." : SeatKey.Read((string)e.BoxedValue)?.Called ?? "none", GUILayout.ExpandWidth(true));
+            if (GUILayout.Button(mine ? "Stop" : "Choose", GUILayout.ExpandWidth(false))) { choosing = mine ? null : e; choice = mine ? null : new PadChoice(false); GUI.FocusControl(null); }
             if (GUILayout.Button("None", GUILayout.ExpandWidth(false))) { if (mine) { choosing = null; choice = null; } e.BoxedValue = ""; }
         }
         private ConfigEntry<bool> click, clickLook; private ConfigEntry<KeyCode> clickKey, clickBack; private ConfigEntry<bool> clickLean; private ConfigEntry<float> clickSpeed, clickLoud;
@@ -154,6 +170,7 @@ namespace UH60
             Number(Rope, "Hover: nudge speed", HoverSettings.Nudge, v => HoverSettings.Nudge = Mathf.Clamp(v, 0.3f, 4f), "m/s at which full stick moves the spot.");
             Number(Rope, "Hover: braking", HoverSettings.Slow, v => HoverSettings.Slow = Mathf.Clamp(v, 0.5f, 3f), "m/s2. More: stops shorter, with the nose higher.");
             Number(Rope, "Hover: pull to the spot", HoverSettings.Come, v => HoverSettings.Come = Mathf.Clamp(v, 0.05f, 1f), "How hard it goes back when pushed away. Less: it sways more.");
+            Number(Rope, "Hover: sway", HoverSettings.Drift, v => HoverSettings.Drift = Mathf.Clamp(v, 0f, 3f), "How much it wanders about its spot by itself, at the ropes and at the gun. 0: stands quite still. Less with men on the ropes and at the gun.");
             Number(Rope, "Throw", (float)RopeSettings.Throw, v => RopeSettings.Throw = Mathf.Clamp(v, 0.5f, 6f), "m/s at which the ropes leave the hands. For the next throw.");
             Number(Rope, "Stiffness", (float)RopeSettings.Stiff, v => RopeSettings.Stiff = Mathf.Clamp(v, 0.05f, 20f), "How hard it is to bend, N m2. Less: limp, small curls. More: a stiff cable. At once, like the next two.");
             Number(Rope, "Deadness", (float)RopeSettings.Rub, v => RopeSettings.Rub = Mathf.Clamp(v, 0f, 2f), "How little it springs back from a bend, s.");
@@ -191,6 +208,7 @@ namespace UH60
         private void Changed(object s, SettingChangedEventArgs e)
         {
             if (e.ChangedSetting == debug) return;
+            if (e.ChangedSetting == seatKey) { SeatKey.Now = SeatKey.Read(seatKey.Value); return; }
             if (e.ChangedSetting == parts) { if (parts.Value != SkinTable.Write()) SkinTable.Read(parts.Value); return; }
             if (e.ChangedSetting == doors && SkinTable.Drop("cabin_doors") || e.ChangedSetting == pilotDoors && SkinTable.Drop("pilot_doors")) parts.Value = SkinTable.Write();
             if (e.ChangedSetting == wipers) Wipe(); else if (e.ChangedSetting.Definition.Section == "Cockpit") ApplyCockpit(); else Apply();
@@ -202,7 +220,7 @@ namespace UH60
         private ConfigEntry<string> lastAuto; private string padRead;
         private void Apply()
         {
-            if (together != null) Online.Wanted = together.Value; Dress.DoorsOpen = doors.Value; SkinMode.On = clicks.Value; Dress.Gunners = gunners.Value; Dress.LeverUp = leverUp.Value; GunSeat.Loose = looseGun.Value; SightDot.Bright = sightLight.Value; Dress.LeverDown = Mathf.Min(5f, leverUp.Value * 0.6f); Dress.LogSpawn = log.Value; FlightLog.On = flight.Value;
+            if (together != null) Online.Wanted = together.Value; Dress.DoorsOpen = doors.Value; Rotor.Slips = sideslip.Value; SkinMode.On = clicks.Value; Dress.Gunners = gunners.Value; Dress.LeverUp = leverUp.Value; GunSeat.Loose = looseGun.Value; SeatKey.Now = SeatKey.Read(seatKey.Value); SightDot.Bright = sightLight.Value; Dress.LeverDown = Mathf.Min(5f, leverUp.Value * 0.6f); Dress.LogSpawn = log.Value; FlightLog.On = flight.Value;
             Wipe(); ApplyCockpit(); foreach (Action a in tuned) a();
             SkinTable.Tell(); Rotor.Retune();
         }

@@ -20,6 +20,7 @@ namespace HeliKit
         internal static float BladeMass, Rpm;
         // The blade section, as the game counts it: summed over 3 places along each blade. There is no chord: Lift is per degree and (m/s)2, already with the blade's area in it.
         internal static float Lift, Stall, DragBase, DragExponent, Washout;      // live
+        internal static bool Slips = true; internal static float Ease; internal const float Follow = 0.0025f;                                        // the real drift to one side; live
         internal static float Cyclic, Collective, CollectiveMin;                  // degrees at full stick, at full lever; live
         internal static float PhaseLag;                     // degrees the swashplate is turned so that a push on the stick only pitches; its sign follows the direction of turning; live
         internal static float StickRate;                    // full throws per second; live
@@ -66,10 +67,10 @@ namespace HeliKit
             float before = s.nominalRPM * s.rotors.Length;
             hub.SetPositionAndRotation(Dress.World(at.At), at.Turn); spin.localPosition = Vector3.zero; spin.localRotation = Quaternion.identity;
 
-            Hinges(craft, s, spin); Shapes(craft, s);
+            Hinges(craft, s, spin); var pins = new List<Transform>(); Shapes(craft, s, pins); spin.localRotation = Quaternion.Euler(0f, RotorFold.Parked, 0f);      // the markers are for the blades straight ahead; the shaft starts from where the hub stands
             s.nominalRPM = Rpm; s.turnDirection = Anticlockwise ? RotorShaft.TurnDirection.anticlockwise : RotorShaft.TurnDirection.clockwise;
             s.bladeLength = Length; s.bladeMass = BladeMass; s.hubRadius = s.rotors[0].GetDistanceFromAxis();
-            s.rotorHinges = new RotorShaft.RotorHinge[0]; s.detachOnEject = DetachOnEject; s.yawCollective = 0f;
+            s.rotorHinges = new RotorShaft.RotorHinge[0]; RotorFold.Fit(craft, s, pins); s.detachOnEject = DetachOnEject; s.yawCollective = 0f;
             s.pitch = SoundPitch > 0f ? SoundPitch : s.pitch * Rpm * Blades / before;
             Numbers(s);
             if (HubDrag > 0f && s.unitPart is AeroPart p) p.dragArea = HubDrag;
@@ -163,7 +164,7 @@ namespace HeliKit
             }
         }
 
-        private static void Shapes(Aircraft craft, RotorShaft s)
+        private static void Shapes(Aircraft craft, RotorShaft s, List<Transform> pins)
         {
             Model.Piece[] segs = Model.Pieces.Where(p => p.Kind == "blade" && p.Lod == 0 && !p.Name.EndsWith("_blur", StringComparison.Ordinal)).OrderBy(p => p.At.z).ToArray();
             if (segs.Length == 0) throw new Exception("the model has no blade pieces");
@@ -174,14 +175,15 @@ namespace HeliKit
             foreach (SwashRotor r in s.rotors)
             {
                 Forget(lod, r.GetComponentsInChildren<Renderer>(true));
-                SwashRotor.RotorSegment[] old = r.segments; var now = new SwashRotor.RotorSegment[segs.Length]; Transform on = r.transform; float from = 0f;
+                SwashRotor.RotorSegment[] old = r.segments; var now = new SwashRotor.RotorSegment[segs.Length]; Transform on = r.transform; Vector3 from = Vector3.zero;
+                if (RotorFold.On) { Cuff(r, lod, old[0].transform.gameObject.layer, old[0].meshRenderer.renderingLayerMask); from = RotorFold.PinOf(pins.Count); pins.Add(on = RotorFold.Pivot(r, from)); }
                 // The base's objects carry the shapes on, each hanging from the one before: that is how the blade bends when it stands still and breaks off piece by piece.
                 for (int i = 0; i < segs.Length; i++)
                 {
                     Model.Piece p = segs[i], blur = Model.Find(p.Name + "_blur"); GameObject g;
                     if (i < old.Length) { g = old[i].transform.gameObject; now[i] = old[i]; }
                     else { g = new GameObject("segment" + (i + 1)) { layer = old[0].transform.gameObject.layer }; g.AddComponent<MeshFilter>(); g.AddComponent<MeshRenderer>().renderingLayerMask = old[0].meshRenderer.renderingLayerMask; now[i] = new SwashRotor.RotorSegment(); }
-                    Transform t = g.transform; t.SetParent(on, false); t.localPosition = new Vector3(p.At.x, p.At.y, p.At.z - from); t.localRotation = Quaternion.identity; t.localScale = Vector3.one; on = t; from = p.At.z;
+                    Transform t = g.transform; t.SetParent(on, false); t.localPosition = new Vector3(p.At.x - from.x, p.At.y, p.At.z - from.z); t.localRotation = Quaternion.identity; t.localScale = Vector3.one; on = t; from = new Vector3(0f, 0f, p.At.z);
                     Material[] paint = p.Materials.Select(m => Dress.Paint(m)).ToArray();
                     var f = g.GetComponent<MeshFilter>(); f.sharedMesh = p.Mesh; var draw = g.GetComponent<MeshRenderer>(); draw.sharedMaterials = paint;
                     now[i].transform = t; now[i].meshFilter = f; now[i].meshRenderer = draw; now[i].slowMesh = p.Mesh; now[i].slowMaterial = paint[0];
@@ -196,6 +198,16 @@ namespace HeliKit
                 if (r.TryGetComponent(out BoxCollider c)) { c.center = box.center; c.size = box.size; }      // for bullets and blast; on the layer that nothing bumps into
             }
             float reach = box.max.z; if (Mathf.Abs(reach - Length) > 0.05f) Heli.Log.LogWarning($"{Heli.Key}: the blade's shape is {reach:0.00} m long, its number {Length:0.00} m.");
+        }
+
+        /// <summary>What stays on the head when the blade folds away from it; it flaps and pitches with the blade.</summary>
+        private static void Cuff(SwashRotor r, LODGroup lod, int layer, uint mask)
+        {
+            foreach (Model.Piece p in Model.Pieces.Where(p => p.Kind == "cuff" && p.Lod == 0))
+            {
+                var g = new GameObject(p.Name) { layer = layer }; g.transform.SetParent(r.transform, false); g.transform.localPosition = p.At; g.AddComponent<MeshFilter>().sharedMesh = p.Mesh;
+                var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = p.Materials.Select(x => Dress.Paint(x)).ToArray(); m.renderingLayerMask = mask; Watch(lod, m, 0, int.MaxValue);
+            }
         }
 
         /// <summary>Takes renderers out of all detail levels.</summary>
@@ -254,11 +266,15 @@ namespace HeliKit
     }
 
     /// <summary>On our rotor head: tells it apart from everyone else's, also from those of another mod with this kit, and remembers which numbers it has.</summary>
-    internal sealed class RotorTune : MonoBehaviour { public int Version; public DuctedFan Fan; public float Arm, Pedal; }
+    internal sealed class RotorTune : MonoBehaviour { public int Version; public DuctedFan Fan; public float Arm, Pedal; internal float Push, Rest; internal HeliBody Body; internal Vector3 Was; internal bool Known; internal void Free() { Push = Rest = 0f; Known = false; } }
 
     /// <summary>Pass this class to Harmony.PatchAll. Touches only rotors with our RotorTune.</summary>
     internal static class RotorPatch
     {
+        /// <summary>The computer's pilot leaves a helicopter that has not moved for 30 s after spawning. Its clock waits for the blades; 2: past the moment in which it waits for the lift itself.</summary>
+        [HarmonyPatch(typeof(AIHeloTakeoffState), nameof(AIHeloTakeoffState.FixedUpdateState)), HarmonyPrefix]
+        private static void Patience(AIHeloTakeoffState __instance) { if (__instance.rotorShaft != null && __instance.rotorShaft.TryGetComponent(out RotorFold f) && f.Busy) __instance.spawnTime = Mathf.Min(__instance.spawnTime, 2f); }
+
         [HarmonyPatch(typeof(RotorShaft), nameof(RotorShaft.RotorStrike)), HarmonyPostfix]
         private static void Struck(RotorShaft __instance) { if (__instance.TryGetComponent(out RotorTune _)) Rotor.Seize(__instance); }
 
@@ -314,6 +330,7 @@ namespace HeliKit
             // The game's flight help holds the tail against the rotor's torque, but the computer's pilot only uses it from 1 m up: until then the nose would swing round. The same sum, always.
             if (!s.TryGetComponent(out RotorTune t)) return;
             if (t.Fan != null && t.Arm > 0f) Trim(s, t);
+            if (!Rotor.Slips || Rotor.Ease > 0f) Hold(s, t); else t.Free();
             if (Rotor.Shudder > 0f) Shake(s);
             if (float.IsNaN(__state) || !Rotor.TrueDownwash) return;
             Aircraft a = s.aircraft; Transform x = s.xform;
@@ -338,6 +355,29 @@ namespace HeliKit
             f.yawCoef = t.Pedal * (1f - Tail.Astern * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20.6f, 30.9f, -ahead)));
         }
 
+        /// <summary>
+        /// For those who do not want the real drift (Rotor.Slips): the tail rotor pushes the whole helicopter sideways, and the tilt of the disc that balances its roll adds to it, so with level wings it slides off to the right; in fast flight fin and hull push it left.
+        /// Rotor and tail rotor are taken back at the centre of mass, where that turns nothing. What is left over shows in how the centre of mass moves sideways beyond what gravity gives it, and is taken back too. A bank still moves it, by the lift.
+        /// With the drift on, Rotor.Ease of that same push is taken back and nothing else: it leans and slides that much less.
+        /// At speed it follows its nose about as well as the real one, or the pedals would no longer turn the flight. Simulation: work\drift\h.py.
+        /// </summary>
+        private static void Hold(RotorShaft s, RotorTune t)
+        {
+            Aircraft a = s.aircraft; DuctedFan f = t.Fan; if (a == null || a.disabled || a.remoteSim || s.detached || a.Player == null || f == null || f.inoperable || f.unitPart == null || f.unitPart.IsDetached()) { t.Free(); return; }
+            if (t.Body == null && !a.TryGetComponent(out t.Body)) return; Vector3 right = a.transform.right; float spin = f.rpm / f.maxRPM, dt = Time.fixedDeltaTime;
+            Vector3 force = s.forceAndTorque.force / s.frameSamples + f.thrustVector.forward * (f.currentThrust * spin * spin); t.Push += (-Vector3.Dot(force, right) - t.Push) * Mathf.Min(dt / 0.15f, 1f);
+            t.Body.Middle(out Vector3 at, out Vector3 v, out float kg);
+            if (Rotor.Slips) { t.Rest = 0f; t.Known = false; s.unitPart.rb.AddForceAtPosition(right * (t.Push * Rotor.Ease), at); return; }
+            if (a.radarAlt < 1f || kg <= 0f) { t.Rest = 0f; t.Known = false; }      // wheels on something push too
+            else
+            {
+                Vector3 air = v - Wind(s.unitPart); float slip = Mathf.Clamp(Vector3.Dot(air, right), -15f, 15f), follow = Rotor.Follow * Mathf.Max(Vector3.Dot(air, a.transform.forward) - 10f, 0f);
+                if (t.Known) t.Rest = Mathf.Clamp(t.Rest - kg * (Vector3.Dot(v - t.Was - Physics.gravity * dt, right) + follow * slip * dt) / 0.3f, -1.5f * kg, 1.5f * kg);
+                t.Was = v; t.Known = true;
+            }
+            s.unitPart.rb.AddForceAtPosition(right * (t.Push + t.Rest), at);
+        }
+
         /// <summary>The light shaking on the way out of the hover and back into it, strongest at 17 kt. Off the ground only, and only while the rotor carries the helicopter.</summary>
         private static void Shake(RotorShaft s)
         {
@@ -349,17 +389,28 @@ namespace HeliKit
         private static readonly RaycastHit[] hits = new RaycastHit[16];
         private static readonly int Hard = ~((int)PhysicsLayers.ExclusionZonesMask | (int)PhysicsLayers.IgnoreCollisionsMask | (int)PhysicsLayers.MusicAreaMask);
 
-        /// <summary>When all a blade meets is the helicopter it belongs to, it meets nothing. Water is the game's own test: then it runs as always.</summary>
+        /// <summary>
+        /// The game's own test, but blind for the helicopter the blade belongs to: it stops at the first thing it meets, so with our own hull in between a blade that touched something further out was cut at the hull.
+        /// </summary>
         [HarmonyPatch(typeof(SwashRotor), nameof(SwashRotor.CheckCollisions)), HarmonyPrefix]
         private static bool OwnHull(SwashRotor __instance, ref bool __result)
         {
-            if (Rotor.HitsOwnHull || __instance.rotorShaft == null || !__instance.rotorShaft.TryGetComponent(out RotorTune _)) return true;
-            Vector3 from = __instance.span.position, along = __instance.span.forward; int n = Physics.RaycastNonAlloc(from, along, hits, __instance.length, Hard); bool own = false;
-            if (n == hits.Length) return true;
-            for (int i = 0; i < n; i++) { if (!Own(hits[i], __instance.aircraft)) return true; own = true; }
-            if (!own) return true;
-            if (Datum.WaterPlane().Raycast(new Ray(from, along), out float d) && d < __instance.length && d > 0f) return true;
-            __result = false; return false;
+            SwashRotor r = __instance; if (Rotor.HitsOwnHull || r.rotorShaft == null || !r.rotorShaft.TryGetComponent(out RotorTune _)) return true;
+            Vector3 from = r.span.position, along = r.span.forward; int n = Physics.RaycastNonAlloc(from, along, hits, r.length, Hard), near = -1; bool own = false;
+            for (int i = 0; i < n; i++) if (Own(hits[i], r.aircraft)) own = true; else if (near < 0 || hits[i].distance < hits[near].distance) near = i;
+            if (!own || n == hits.Length) return true;      // nothing of ours in the way: the game's own does it right
+            bool wet = Datum.WaterPlane().Raycast(new Ray(from, along), out float water) && water < r.length && water > 0f; __result = near >= 0 || wet; if (!__result) return false;
+            if (wet && (near < 0 || water < hits[near].distance)) near = -1; Strike(r, near < 0 ? water : hits[near].distance, near < 0 ? (RaycastHit?)null : hits[near]); return false;
+        }
+
+        /// <summary>As in the game's SwashRotor.CheckCollisions, from what it hit on. No hit: water.</summary>
+        private static void Strike(SwashRotor r, float at, RaycastHit? hit)
+        {
+            Vector3 way = r.hinge.forward * r.shaftAngularSpeed * r.length, from = r.span.position, normal = hit?.normal ?? Vector3.up; r.rotorShaft.RotorStrike(r.length * 1000f); if (way.sqrMagnitude < 100f) return;
+            if (r.aircraft.LocalSim) r.aircraft.Damage(r.damageableIndex, new DamageInfo(0f, 0f, 0f, at / r.originalLength));
+            ParticleEffectManager fx = SceneSingleton<ParticleEffectManager>.i; if (fx == null) return; Vector3 off = (Vector3.Reflect(way.normalized, normal) + Vector3.Reflect((r.tip.position - from).normalized, normal)) / 2f;
+            GameObject what = !hit.HasValue ? GameAssets.i.rotorStrike_water : hit.Value.collider.sharedMaterial == GameAssets.i.terrainMaterial ? GameAssets.i.rotorStrike_dirt : GameAssets.i.rotorStrike_solid;
+            fx.GetPrefabEffect(what).Play(from + r.span.forward * at, Quaternion.LookRotation(off));
         }
 
         private static bool Own(RaycastHit h, Aircraft a)

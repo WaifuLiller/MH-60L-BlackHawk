@@ -19,6 +19,7 @@ namespace HeliKit
         internal static float Astern;                       // share of the pedals lost flying backwards at 60 kt; live
         internal static float FinAngle;                     // degrees the fin is set to help the tail rotor in fast flight
         internal static readonly System.Collections.Generic.List<string> Carriers = new System.Collections.Generic.List<string>();      // parts it stands still without, besides the base's
+        internal static float Parked;                       // degrees it stands at before it turns: with a blade straight aft it reaches into the wall of a ship's lift
         internal static bool SpinBack;                      // turns the blades the other way; only looks. Off: leading edge at the blade's own -x
 
         internal static float[] BlurPlanes;                 // m along the axis, against the push: where each pair of blades turns. Not set: the blades stay sharp at any speed
@@ -55,7 +56,7 @@ namespace HeliKit
         {
             Vector3 sum = Vector3.zero; float kg = 0f;
             foreach (AeroPart p in craft.GetComponentsInChildren<AeroPart>(true)) { Vector3 at = p.centerOfMass != null ? p.centerOfMass.position : p.transform.position; sum += at * p.mass; kg += p.mass; }
-            foreach (FuelTank t in craft.GetComponentsInChildren<FuelTank>(true)) { Transform p = t.transform; sum += p.position * t.fuelMass; kg += t.fuelMass; }
+            foreach (FuelTank t in craft.GetComponentsInChildren<FuelTank>(true)) { Vector3 p = t.transform.position; if (Dress.TankAlong.HasValue) p.z = Dress.World(new Vector3(0f, 0f, Dress.TankAlong.Value)).z; sum += p * t.fuelMass; kg += t.fuelMass; }
             return sum / kg;
         }
 
@@ -71,7 +72,7 @@ namespace HeliKit
             spin.SetParent(axis, false); spin.localPosition = Vector3.zero; spin.localRotation = Quaternion.identity; spin.localScale = Vector3.one;
             uint mask = old != null ? old.renderingLayerMask : 1u; int layer = spin.gameObject.layer; int coarsest = ps.Max(p => p.Lod);
             var blades = new List<Renderer>(); Material smear = f.fastMaterial;
-            foreach (Model.Piece p in ps) { Renderer r = Dress.Show(p, spin, p.Name, layer, mask, false); if (p.Name.StartsWith("tailblade", StringComparison.Ordinal)) blades.Add(r); Rotor.Watch(lod, r, p.Lod, p.Lod == coarsest ? int.MaxValue : p.Lod); }
+            foreach (Model.Piece p in ps) { Renderer r = Dress.Show(p, spin, p.Name, layer, mask, false); if (p.Name.StartsWith("tailblade", StringComparison.Ordinal)) blades.Add(r); Rotor.Watch(lod, r, p.Lod, p.Lod == coarsest ? int.MaxValue : p.Lod); } spin.localRotation = Quaternion.Euler(0f, 0f, Parked);
             // The base's own shape: the game puts these back on every frame.
             f.slowMesh = f.fastMesh = null; f.meshFilter.sharedMesh = null; f.fastMaterial = f.slowMaterial;
             int each = ps.Count(p => p.Lod == 0 && p.Name.StartsWith("tailblade", StringComparison.Ordinal));

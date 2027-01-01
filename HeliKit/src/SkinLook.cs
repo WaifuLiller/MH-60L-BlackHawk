@@ -32,12 +32,14 @@ namespace HeliKit
         internal static void SkinFit(Aircraft craft, AircraftDefinition basis, AircraftDefinition def, Encyclopedia e)
         {
             if (SkinTable.Choices.Count == 0) return; var look = craft.gameObject.AddComponent<SkinLook>(); look.Craft = craft; look.Things = skins.Select(s => s.on).ToArray(); look.Of = skins.Select(s => s.piece).ToArray();
+            // The pieces' turns are those of the model, where the rotor stands straight.
+            Transform spin = craft.GetComponentsInChildren<RotorShaft>(true).Single().hubRotator; Quaternion parked = spin.localRotation; spin.localRotation = Quaternion.identity;
             var at = new List<(Transform on, Renderer by, string name, Vector3 at, Quaternion turn)>();
             foreach (var g in Model.Pieces.Where(p => p.Kind == "body" || p.Kind == "glass" || p.Kind == "interior").GroupBy(p => Plain(p.Name)))
             {
                 Model.Piece p = g.FirstOrDefault(x => x.Lod == 0); Renderer r = p == null ? null : Drawn(p.Name); if (r == null) continue; Transform on = Carrier(p, Host(p.Part).transform); at.Add((on, r, g.Key, on.InverseTransformPoint(World(p.At)), Quaternion.Inverse(on.rotation) * p.Turn));
             }
-            look.Hosts = at.Select(a => a.on).ToArray(); look.DrawnBy = at.Select(a => a.by).ToArray(); look.Pieces = at.Select(a => a.name).ToArray(); look.At = at.Select(a => a.at).ToArray(); look.Turn = at.Select(a => a.turn).ToArray();
+            spin.localRotation = parked; look.Hosts = at.Select(a => a.on).ToArray(); look.DrawnBy = at.Select(a => a.by).ToArray(); look.Pieces = at.Select(a => a.name).ToArray(); look.At = at.Select(a => a.at).ToArray(); look.Turn = at.Select(a => a.turn).ToArray();
             // In the menu every part is a body of its own; a foot stays with the part whose middle is nearest.
             // One on a gun rides on a mount that comes and goes: SkinMode finds it.
             Model.Piece Gun(string rides) => rides != null && Model.Find(rides) is Model.Piece q && q.Kind == "gun" ? q : null;
