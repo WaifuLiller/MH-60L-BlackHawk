@@ -101,7 +101,7 @@ None of them is needed.
 It comes with Night Stalkers Black, Army Green and Air Force Gray, four liveries for the BDF (Forest, Drab, Navy, Gray) and four
 for the PALA (Desert Stripe, Desert, Navy, Black).
 
-To paint your own, download the livery kit `MH-60L_livery_kit_1.0.2.zip` from the [latest release](../../releases/latest). It has the
+To paint your own, download the livery kit `MH60_livery_kit_1.0.2.zip` from the [latest release](../../releases/latest). It has the
 layers as a `.psd` and as single pictures, a guide to which part is where, a finished example and a how-to. You do not need it to
 play.
 
