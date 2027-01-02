@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace HeliKit
 {
@@ -9,14 +10,14 @@ namespace HeliKit
     /// </summary>
     internal sealed class FarSound : MonoBehaviour
     {
-        public Gun Gun; public AudioClip Start0, Loop0, End0, Start1, Loop1, End1, StartM, LoopM, EndM; public float Volume, Reach; public bool Cabin;
+        public Gun Gun; public AudioClip Start0, Loop0, End0, Start1, Loop1, End1, StartM, LoopM, EndM; public float Volume, Reach; public bool Cabin; public AudioMixerGroup Group;      // Group: the gun's own channel; CabinSound puts its sources into another one for a while
         private FarSpeaker speaker; private float own = -1f;
 
         /// <summary>On the prefab, after CabinSound.Fit. Without the files nothing is added, and the gun sounds as the game plays it.</summary>
         internal static void Fit(Gun gun, string name, float volume, float reach)
         {
             if (string.IsNullOrEmpty(name) || volume <= 0f || !Files.Has($"snd_{name}far_loop.wav") || !Sounds.Gun(name + "far", out AudioClip s, out AudioClip l, out AudioClip e)) return;
-            var c = gun.gameObject.AddComponent<FarSound>(); c.Gun = gun; c.Start0 = gun.fireStart; c.Loop0 = gun.fireSustained; c.End0 = gun.fireEnd; c.Start1 = s; c.Loop1 = l; c.End1 = e; c.Volume = volume; c.Reach = reach; c.Cabin = gun.GetComponent<CabinSound>() != null;
+            var c = gun.gameObject.AddComponent<FarSound>(); c.Gun = gun; c.Start0 = gun.fireStart; c.Loop0 = gun.fireSustained; c.End0 = gun.fireEnd; c.Start1 = s; c.Loop1 = l; c.End1 = e; c.Volume = volume; c.Reach = reach; c.Cabin = gun.GetComponent<CabinSound>() != null; if (gun.sources != null && gun.sources.Length > 0 && gun.sources[0] != null) c.Group = gun.sources[0].outputAudioMixerGroup;
             if (Files.Has($"snd_{name}mid_loop.wav") && Sounds.Gun(name + "mid", out s, out l, out e)) { c.StartM = s; c.LoopM = l; c.EndM = e; }
         }
 
@@ -75,15 +76,15 @@ namespace HeliKit
             var s = o.AddComponent<FarSpeaker>(); s.gun = f.Gun; s.nearVolume = f.Gun.volume; s.farVolume = f.Gun.volume * f.Volume; s.reach = f.Reach; s.cabin = f.Cabin;
             s.keep = f.Reach / SoundDelay.Speed + Mathf.Max(f.End0.length, f.End1.length, f.EndM != null ? f.EndM.length : 0f) * 2f + 0.5f;      // after this nothing of the last shot is left; at half speed at the worst
             // The near sound falls off exactly as at the gun itself; the far one's loudness is worked out here.
-            s.near = Voices(o.transform, "near", f.Gun, f.Start0, f.Loop0, f.End0, true); s.far = Voices(o.transform, "far", f.Gun, f.Start1, f.Loop1, f.End1, false); s.far.Attack = 0.05f;
-            if (f.LoopM != null) { s.middle = Voices(o.transform, "middle", f.Gun, f.StartM, f.LoopM, f.EndM, false); s.middle.Attack = 0.05f; } return s;
+            s.near = Voices(o.transform, "near", f.Gun, f.Start0, f.Loop0, f.End0, true, f.Group); s.far = Voices(o.transform, "far", f.Gun, f.Start1, f.Loop1, f.End1, false, f.Group); s.far.Attack = 0.05f;
+            if (f.LoopM != null) { s.middle = Voices(o.transform, "middle", f.Gun, f.StartM, f.LoopM, f.EndM, false, f.Group); s.middle.Attack = 0.05f; } return s;
         }
 
-        private static Layer Voices(Transform root, string name, Gun g, AudioClip start, AudioClip loop, AudioClip end, bool same)
+        private static Layer Voices(Transform root, string name, Gun g, AudioClip start, AudioClip loop, AudioClip end, bool same, AudioMixerGroup group)
         {
             var o = new GameObject(name); o.transform.SetParent(root, false); AudioSource One(AudioSource like)
             {
-                AudioSource s = o.AddComponent<AudioSource>(); s.playOnAwake = false; s.outputAudioMixerGroup = like.outputAudioMixerGroup; s.priority = like.priority; s.spatialBlend = 1f; s.dopplerLevel = 0f; s.volume = 0f;
+                AudioSource s = o.AddComponent<AudioSource>(); s.playOnAwake = false; s.outputAudioMixerGroup = group != null ? group : like.outputAudioMixerGroup; s.priority = like.priority; s.spatialBlend = 1f; s.dopplerLevel = 0f; s.volume = 0f;
                 s.minDistance = like.minDistance; s.maxDistance = same ? like.maxDistance : 20000f; s.spread = same ? like.spread : 25f;
                 if (same && like.rolloffMode != AudioRolloffMode.Custom) s.rolloffMode = like.rolloffMode;
                 else { s.rolloffMode = AudioRolloffMode.Custom; s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, same ? like.GetCustomCurve(AudioSourceCurveType.CustomRolloff) : AnimationCurve.Constant(0f, 1f, 1f)); }

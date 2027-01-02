@@ -15,7 +15,7 @@ namespace HeliKit
     {
         private sealed class Seat
         {
-            internal string Name, Piece, Belt; internal int Side, Order; internal double[][] Room; internal Load Of; internal bool Inside, Gone, Left, Stays, Shut; internal RopeMan Man, Soon;      // Inside: in the cabin, not on the sill; Gone: has had the order for the rope; Left: his feet are off the sill; Stays: his movements failed, he keeps his seat; Shut: no way out for him beside what hangs at his door; Soon: a man of a door, made as soon as he is the next, for those before him go by who follows; he is Man once he goes
+            internal string Name, Piece, Belt; internal int Side, Order, Home, First; internal double[][] Room; internal Load Of; internal bool Inside, Gone, Left, Stays, Shut; internal RopeMan Man, Soon;      // Home, First: his own door and when he goes there; Side, Order: the same for now (Ways); Inside: in the cabin, not on the sill; Gone: has had the order for the rope; Left: his feet are off the sill; Stays: his movements failed, he keeps his seat; Shut: no way out for him beside what hangs at his door; Soon: a man of a door, made as soon as he is the next, for those before him go by who follows; he is Man once he goes
             internal bool Waits => !Gone && !Stays;
             /// <summary>He is out of his seat, but has not left the sill: the seat is still his, on the sill as in the cabin.</summary>
             internal bool Keeps => Man != null && !Man.Dead && !Left;
@@ -85,7 +85,7 @@ namespace HeliKit
                 var sits = i == 0 ? SquadSettings.Seats : SquadSettings.Second; int later = two && i == 0 ? SquadSettings.Second.Length : 0; Hardpoint at = of[i].hardpoints[0]; GameObject hung = at.GetSpawnedPrefab(); MountedTroops troops = hung != null ? hung.GetComponentInChildren<MountedTroops>(true) : null;
                 if (troops != null) { var load = new Load(craft, at, troops, troops.info.massPerRound, sits.Length); Add(sits.Select(s => new Seat { Name = s.seat, Piece = SquadSettings.Man + s.seat, Belt = SquadSettings.Belt + s.seat, Side = s.side, Order = s.order + later, Of = load, Inside = true })); }
             }
-            Seat[] all = seats.OrderBy(s => s.Order).ToArray(); foreach (int side in new[] { 1, -1 }) Turns(all, side); return seats.Count == 0 ? null : new RopeTeam(craft, look, space, all) { Two = two };
+            Seat[] all = seats.OrderBy(s => s.Order).ToArray(); foreach (Seat s in all) { s.Home = s.Side; s.First = s.Order; } foreach (int side in new[] { 1, -1 }) Turns(all, side); return seats.Count == 0 ? null : new RopeTeam(craft, look, space, all) { Two = two };
         }
 
         /// <summary>They come to the rope from behind it and from before it in turn: so the next can be in the door while one still sits on the sill. The cabin's rows change places where the last man of the door team sits on the side of the first.</summary>
@@ -93,6 +93,15 @@ namespace HeliKit
         {
             int[] of = Enumerable.Range(0, all.Length).Where(i => all[i].Side == side && all[i].Inside).ToArray(); Seat last = all.LastOrDefault(s => s.Side == side && !s.Inside); if (last == null || of.Length == 0 || Roper.Aft(last.Name, side) != Roper.Aft(all[of[0]].Name, side)) return;
             for (int i = 0; i + 1 < of.Length; i += 2) { Seat s = all[of[i]], o = all[of[i + 1]]; all[of[i]] = o; all[of[i + 1]] = s; int n = s.Order; s.Order = o.Order; o.Order = n; }
+        }
+
+        /// <summary>Which doors the men of the cabin go to. only: 0 each to his own; 1 or -1 all to that one, as the other has no rope. Those from the far side come last, the nearest to the door first, so that each finds the seats he passes empty.
+        /// Not while one of them is up: he is on his way to a door, and the others follow in their turn. Asked in every picture, and does nothing while all is as it should be.</summary>
+        internal void Ways(int only)
+        {
+            bool any = false; foreach (Seat s in seats) { if (!s.Inside) continue; if (s.Keeps) return; if (!s.Left && s.Side != (only != 0 ? only : s.Home)) any = true; }
+            if (!any) return; foreach (Seat s in seats) { if (s.Inside && !s.Left) s.Side = only != 0 ? only : s.Home; s.Order = s.Side == s.Home ? s.First : 20 - s.First; }
+            Array.Sort(seats, (a, b) => a.Order != b.Order ? a.Order - b.Order : b.Side - a.Side); foreach (int side in new[] { 1, -1 }) Turns(seats, side);
         }
 
         internal int Waiting(int side) { int n = 0; foreach (Seat s in seats) if (s.Side == side && s.Waits) n++; return n; }

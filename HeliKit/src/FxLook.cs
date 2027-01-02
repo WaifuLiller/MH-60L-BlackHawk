@@ -11,7 +11,7 @@ namespace HeliKit
 
     /// <summary>
     /// What all guns share of the simulated look: shaders, the bursts in 3D (flash.vol), the smoke puffs' flipbooks and their numbers. Knows nothing of the game, so that the test project
-    /// (E:\UH60\fx\look) runs the very same code.
+    /// (fx\look) runs the very same code.
     /// </summary>
     internal sealed class FxLook
     {

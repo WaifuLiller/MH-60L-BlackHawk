@@ -1,7 +1,7 @@
 namespace HeliKit
 {
     /// <summary>
-    /// What the trigger means while the ropes are out and men sit in the doors or in the cabin, and who goes when. Nothing of the game in it: UH60\tools\ordertest plays every way through it.
+    /// What the trigger means while the ropes are out and men sit in the doors or in the cabin, and who goes when. Nothing of the game in it: MH60\tools\ordertest plays every way through it.
     /// The men go by themselves as soon as the ropes hang still: the press that threw them was the order. The next press stops them, the next sends the rest; held for a second it stops them too and lets the ropes go once they are empty. When all are down and clear the ropes go by themselves.
     /// The men out of the cabin get up when the ropes are out and wait in the doors; they sit down again when nobody is to go any more, or when it does not hang still for long (Up).
     /// A press that sends counts when it is let go, or holding it would first throw two men out.

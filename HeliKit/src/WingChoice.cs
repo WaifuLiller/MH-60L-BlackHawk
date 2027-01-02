@@ -1,6 +1,6 @@
 namespace HeliKit
 {
-    /// <summary>Which of the model's stub wings a loadout gets. Nothing of the engine or the game in it (UH60\tools\wingtest).</summary>
+    /// <summary>Which of the model's stub wings a loadout gets. Nothing of the engine or the game in it (MH60\tools\wingtest).</summary>
     internal static class WingChoice
     {
         internal const int None = -1, Inner = 1, Outer = 2;      // no wing; the kinds of places, one bit each

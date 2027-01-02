@@ -64,7 +64,7 @@ namespace HeliKit
         // Asked for the first step of every round of every gun in the game, and the names are new strings each time: so each is looked at once, those that are not ours too.
         private static readonly Dictionary<WeaponInfo, DoorGunSettings.Gun> known = new Dictionary<WeaponInfo, DoorGunSettings.Gun>(); private static DoorGunSettings.Gun[] asked;
         private static DoorGunSettings.Gun Named(WeaponInfo info) => DoorGunSettings.Guns.FirstOrDefault(g => info.name.StartsWith(Heli.Key + "_" + g.Id + "_", StringComparison.Ordinal));
-        private const string RightPlace = "Right Door Gun";
+        internal const string RightPlace = "Right Door Gun", LeftPlace = "Left Door Gun";
         /// <summary>What to hang up on the right when the left one's gun was chosen there; null when nothing has to change.</summary>
         internal static WeaponMount Mirror(HardpointSet set, WeaponMount chosen)
         {
@@ -102,7 +102,7 @@ namespace HeliKit
             var made = new List<WeaponMount> { null };
             foreach (DoorGunSettings.Gun g in DoorGunSettings.Guns) made.Add(Make(craft, e, g, stock, g.Rotary ? rotary : null, holder, at, mark, right));
             // The menu joins two places into one, with a button to split them, while both have the very same thing: so the right one offers the left ones, and Mirror hangs up its own.
-            return Stores.Set(right ? RightPlace : "Left Door Gun", "Door Guns", right, right ? Left.weaponOptions.ToList() : made, part, at, right ? 2 : 4);
+            return Stores.Set(right ? RightPlace : LeftPlace, "Door Guns", right, right ? Left.weaponOptions.ToList() : made, part, at, right ? 2 : 4);
         }
 
         // --- where it may point
@@ -194,7 +194,7 @@ namespace HeliKit
             WeaponMount m = Stores.Entry(e, key, stock);
             m.prefab = prefab; m.info = info; m.ammo = n.Belt * (1 + n.Spare); m.mountName = $"{n.Name} ({m.ammo} rounds)"; m.description = n.Text; m.turret = !n.Locked; m.GearSafety = m.GroundSafety = false;
             m.emptyMass = n.Empty; m.mass = n.Empty + m.ammo * info.massPerRound; m.emptyCost = n.Cost; m.drag = m.emptyDrag = 0.05f; m.RCS = m.emptyRCS = 0.02f;
-            return m;
+            GunLog.Made(m); return m;
         }
 
         /// <summary>The game's own gun leaves nothing to draw behind. Only switched off, it was seen again beside the F-4E Phantom II mod (1.5.1).</summary>

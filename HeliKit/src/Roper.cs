@@ -22,7 +22,7 @@ namespace HeliKit
 
     /// <summary>
     /// One soldier from the door sill down the rope to his place on the ground. Every picture he works out a few numbers of posture (Stance), mostly pulled softly towards what the phase asks for, so that nothing jumps when a phase ends;
-    /// hands, boots and the bones between come last, from the rope and the ground as they are now. Numbers after the photos and videos in E:\UH60\fastrope\research2. No engine calls, nothing made anew in Step.
+    /// hands, boots and the bones between come last, from the rope and the ground as they are now. Numbers after the photos and videos in fastrope\research2. No engine calls, nothing made anew in Step.
     /// </summary>
     internal sealed partial class Roper
     {
@@ -102,7 +102,7 @@ namespace HeliKit
             // Those who sit behind the rope swing out behind it and look ahead, as on the photos; those before it keep clear of the bag and of the first man's place by going the other way round.
             float eye = -0.040f - 0.085f * side; way = Aft(seat, side) ? 1f : -1f; near = side * way > 0f ? 1 : 0; far = 1 - near; float want = eye - way * 0.19f; bagged = inside ? way > 0f : seat[1] == '1' || seat[1] == 'A'; if (!inside && Mathf.Abs(want - b[0].At.z) > 0.08f && Mathf.Abs(b[0].At.z - eye) > 0.1f) scoot = want - b[0].At.z;
             if (seat == "LB") bow = new Vector3(-0.04f, 0.02f, 0f);
-            if (seat == "R1" || seat == "RA" || seat == "CR3" || seat == "CR4") { lapAt = new Vector3(0.197f, 0.257f, 0.275f); lapTurn = Down(-13f, 40f, 12f); } else if (seat == "LA") { lapAt = new Vector3(0.245f, 0.263f, 0.235f); lapTurn = Down(9f, 34f, 17f); } else if (seat == "LB") { lapAt = new Vector3(0.240f, 0.262f, 0.267f); lapTurn = Down(-12f, 50f, 10f); } else if (seat == "RB") { lapAt = new Vector3(0.242f, 0.225f, 0.254f); lapTurn = Down(4f, 41f, 15f); } else if (seat == "LC") lapTurn = Down(-25f, 45f, 10f); else if (seat == "L1") lapTurn = Down(10f, 50f, 60f); else if (seat == "RM") lapTurn = Down(5f, 45f, 40f);
+            if (seat == "R1" || seat == "RA" || inside && side > 0 && seat[1] == 'R') { lapAt = new Vector3(0.197f, 0.257f, 0.275f); lapTurn = Down(-13f, 40f, 12f); } else if (seat == "LA") { lapAt = new Vector3(0.245f, 0.263f, 0.235f); lapTurn = Down(9f, 34f, 17f); } else if (seat == "LB") { lapAt = new Vector3(0.240f, 0.262f, 0.267f); lapTurn = Down(-12f, 50f, 10f); } else if (seat == "RB") { lapAt = new Vector3(0.242f, 0.225f, 0.254f); lapTurn = Down(4f, 41f, 15f); } else if (seat == "LC") lapTurn = Down(-25f, 45f, 10f); else if (seat == "L1") lapTurn = Down(10f, 50f, 60f); else if (seat == "RM") lapTurn = Down(5f, 45f, 40f);
             gives0 = seat == "LA" ? side * 24f : 0f; reaching = inside ? Cabin.Reaching : 0.6f + 0.9f * Mathf.Abs(scoot) + First; back = 0.22f; down = 0.88f;
             uint r = (uint)seed * 2654435761u ^ 0x9E3779B9u; float U() { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return (r >> 8) / 16777216f; } float Most(float x, float m) => Mathf.Max(-m, Mathf.Min(m, x)); float Bell() => Most((U() + U() + U() - 1.5f) * 0.85f, 1f); if (r == 0u) r = 1u; U(); U();
             // Whoever is quick is so from the order to the kneel: so the two apart at the start only draw further apart.
@@ -120,7 +120,7 @@ namespace HeliKit
         /// <summary>He comes to the rope from behind it.</summary>
         internal static bool Aft(string seat, int side) => Figure.Seats[seat][0].At.z < 0.060f - 0.085f * side;
         /// <summary>Up to ten men come down one rope: each gets a place of his own on the ground, the first ones furthest out, so that nobody runs through one who kneels.</summary>
-        private static readonly float[] outs = { 10.1f, 9.7f, 9.0f, 7.4f, 6.4f }, rears = { 28f, 44f, 12f, 35f, 19f }, fronts = { 38f, 56f, 20f, 47f, 29f };
+        private static readonly float[] outs = { 10.1f, 9.7f, 9.0f, 7.4f, 6.4f, 5.0f }, rears = { 28f, 44f, 12f, 35f, 19f, 48f }, fronts = { 38f, 56f, 20f, 47f, 29f, 62f };
         private bool rowed;
         private void Rows(int k) { rowed = true; far0 += outs[k] - 10.1f; fan = fan * 0.4f + 0.6f * (way > 0f ? 28f : 38f) + (way > 0f ? rears[k] - 28f : fronts[k] - 38f); }
         private float fan, far0; private readonly float hG0, fast, brisk, leans, late; private readonly Kneel kneel; private readonly float own; private bool aims => kneel.Aims; private Vector3 shift, shiftV; private readonly float reaches;      // reaches: 1 he sits with his legs stretched out ahead on the rope, 0 they hang down along it; late: s his hands come to the rifle later; kneel, own: his way to be on the knee, and what is his own in it, -1 to 1; shift: his hips away from where the steps leave them

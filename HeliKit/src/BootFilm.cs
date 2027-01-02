@@ -8,7 +8,7 @@ using UnityEngine.Video;
 namespace HeliKit
 {
     /// <summary>
-    /// The film on the left screen while the cockpit starts up: the helicopter's own (UH60\blender\film) in place of its base's. The base's screen is copied and the copy plays our file; without the file it keeps the base's film.
+    /// The film on the left screen while the cockpit starts up: the helicopter's own (MH60\blender\film) in place of its base's. The base's screen is copied and the copy plays our file; without the file it keeps the base's film.
     /// Unity plays a film of ours only from a file on the disk, so it lies in the game's own temporary folder for as long as this build is there.
     /// </summary>
     internal static class BootFilm

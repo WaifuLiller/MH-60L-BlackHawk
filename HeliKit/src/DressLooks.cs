@@ -50,9 +50,10 @@ namespace HeliKit
             var levels = new List<Renderer>[LodEnds.Length]; for (int i = 0; i < levels.Length; i++) levels[i] = new List<Renderer>();
             var inside = craft.cockpitRenderers.Where(r => r != null && (!r.TryGetComponent(out MeshFilter f) || f.sharedMesh != null)).ToList();
             var outside = new List<Renderer>(); var panes = new List<Renderer>();
-            SlidingDoors(); CockpitRiders(craft); TurretRiders(); EyeRiders(craft); ChoiceRiders(craft); WingRiders(); Wipers wipers = Wipers.Fit(craft, Host("canopyframe").transform, World(Vector3.zero), (n, t) => riders[n] = t); SkinRiders();
+            SlidingDoors(); CockpitRiders(craft); TurretRiders(); EyeRiders(craft); Stabilator.RodRiders((n, t) => riders[n] = t); HeadLinks.Riders((n, t) => riders[n] = t); ChoiceRiders(craft); WingRiders(); Wipers wipers = Wipers.Fit(craft, Host("canopyframe").transform, World(Vector3.zero), (n, t) => riders[n] = t); SkinRiders();
+            // A display's glass never shares one with what the cockpit's lamps shine on: the lamps leave out the whole renderer (one dead window kept panel, seats and console dark at night).
             // One renderer for all that rides on the same thing: a piece of its own costs a draw call each, and nothing here is ever moved alone.
-            foreach (var load in Model.Pieces.Where(p => p.Kind == "body" || p.Kind == "glass" || p.Kind == "interior").GroupBy(p => (on: Carrier(p, Host(p.Part).transform), kind: p.Kind, near: Near.Contains(Plain(p.Name)) ? Plain(p.Name) : null)))
+            foreach (var load in Model.Pieces.Where(p => p.Kind == "body" || p.Kind == "glass" || p.Kind == "interior").GroupBy(p => (on: Carrier(p, Host(p.Part).transform), kind: p.Kind, near: Near.Contains(Plain(p.Name)) ? Plain(p.Name) : null, dark: p.Materials.Any(CockpitFit.Mirrors))))
             {
                 Transform on = load.Key.on; string kind = load.Key.kind; int coarsest = load.Max(p => p.Lod); bool only = load.Key.near != null || chosen.Contains(on) && !(kind == "glass" && skins.Exists(s => s.on == on));      // only at the levels the model has it for; a clicked door keeps its pane as far off as the other windows
                 foreach (var level in load.GroupBy(p => p.Lod))
@@ -72,6 +73,7 @@ namespace HeliKit
             if (wipers != null) wipers.Find();
             // The base's own things in there (stick, screen, crew) get the cockpit's lamps too.
             foreach (Renderer r in inside.Concat(craft.pilots.Where(p => p != null).SelectMany(p => p.GetComponentsInChildren<Renderer>(true)))) if (r != null && !r.sharedMaterials.Any(CockpitFit.IsGlass)) r.renderingLayerMask |= CockpitFit.OwnLight;
+            Heli.Log.LogInfo($"{Heli.Key}: the cockpit's lamps shine on {inside.Count(r => (r.renderingLayerMask & CockpitFit.OwnLight) != 0)} of {inside.Count} shapes in there, not on: {string.Join(", ", inside.Where(r => (r.renderingLayerMask & CockpitFit.OwnLight) == 0).Select(r => r.name.Replace(Heli.Key + " ", "")))}.");
             craft.cockpitRenderers = inside.ToArray(); craft.exteriorRenderers = outside.ToArray();
             foreach (Canopy c in craft.GetComponentsInChildren<Canopy>(true)) c.glassRenderers = panes.ToArray();
 
@@ -131,7 +133,7 @@ namespace HeliKit
                 var by = ps.SelectMany(p => p.Materials.Select((m, i) => (m, c: new CombineInstance { mesh = p.Mesh, subMeshIndex = i, transform = t.worldToLocalMatrix * Matrix4x4.TRS(World(p.At), p.Turn, Vector3.one) }))).GroupBy(x => x.m).ToArray();
                 Mesh New(int points) => new Mesh { name = Heli.Key + " " + name, hideFlags = HideFlags.HideAndDontSave, indexFormat = points > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 Mesh[] some = by.Select(g => { Mesh m = New(g.Sum(x => x.c.mesh.vertexCount)); m.CombineMeshes(g.Select(x => x.c).ToArray(), true, true); return m; }).ToArray();
-                Mesh all = New(some.Sum(m => m.vertexCount)); all.CombineMeshes(some.Select(m => new CombineInstance { mesh = m }).ToArray(), false, false); all.RecalculateBounds();
+                Mesh all = New(some.Sum(m => m.vertexCount)); all.CombineMeshes(some.Select(m => new CombineInstance { mesh = m }).ToArray(), false, false); all = Model.Tidy(all); all.RecalculateBounds();
                 foreach (Mesh m in some) UnityEngine.Object.DestroyImmediate(m);
                 baked.Add(all); joined[key] = j = (all, by.Select(g => g.Key).ToArray());
             }
@@ -207,9 +209,9 @@ namespace HeliKit
             string set = Shares.TryGetValue(name, out string other) ? other : name; bool plain = !Files.Has(set + "_C.x40t"); if (plain && Pictured.Contains(name)) Heli.Log.LogWarning($"{Heli.Key}: no picture for {name}, plain colour instead.");
             if (!plain)
             {
-                m.SetColor("_BaseColor", Color.white); foreach (string p in new[] { "_BaseMap", "_MainTex" }) Set(p, Model.Later(set + "_C"));
-                if (Files.Has(set + "_N.x40t")) { Set("_BumpMap", Model.Later(set + "_N")); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
-                if (Files.Has(set + "_MR.x40t")) { Set("_MetallicGlossMap", Model.Later(set + "_MR")); m.SetFloat("_Smoothness", 1f); m.EnableKeyword("_METALLICSPECGLOSSMAP"); } m = CockpitNight.Glow(m, set);
+                m.SetColor("_BaseColor", Color.white); foreach (string p in new[] { "_BaseMap", "_MainTex" }) Set(p, Model.Worn(set + "_C"));
+                if (Files.Has(set + "_N.x40t")) { Set("_BumpMap", Model.Worn(set + "_N")); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
+                if (Files.Has(set + "_MR.x40t")) { Set("_MetallicGlossMap", Model.Worn(set + "_MR")); m.SetFloat("_Smoothness", 1f); m.EnableKeyword("_METALLICSPECGLOSSMAP"); } m = CockpitNight.Glow(m, set);
                 return paints[key] = m;
             }
             if (!Looks.TryGetValue(name, out Look look) && !Looks.TryGetValue("body", out look)) look = new Look { Colour = new Color(0.3f, 0.3f, 0.3f), Smooth = 0.25f };

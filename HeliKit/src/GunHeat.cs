@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HeliKit
 {
     /// <summary>
-    /// How hot a rotary gun's barrels get and what that looks like. Knows nothing of the game, so that the tests (E:\UH60\m134\code) run the very same code.
+    /// How hot a rotary gun's barrels get and what that looks like. Knows nothing of the game, so that the tests (m134\code) run the very same code.
     /// </summary>
     internal static class GunHeat
     {

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HeliKit
 {
     /// <summary>
-    /// How a window gunner sits, worked out from where his gun points: UH60\blender\pose.py in C#, line for line; change both (UH60\tools\posetest compares them).
+    /// How a window gunner sits, worked out from where his gun points: MH60\blender\pose.py in C#, line for line; change both (MH60\tools\posetest compares them).
     /// His frame: origin at his hips on the seat, z out of the window, y up, x to his right; metres. Nothing in here needs the engine.
     /// </summary>
     internal static class Pose

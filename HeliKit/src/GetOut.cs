@@ -66,6 +66,9 @@ namespace HeliKit
             bool was = order.On; order.Press(stands, inside); if (order.Now == ExitOrder.Stage.Stopped) team.Halt(); if (order.On && !was) Opens(); Tell(); return true;
         }
 
+        /// <summary>The doors with room for somebody to get out; with none, both as ever.</summary>
+        private int Ways { get { int d = (right.High > right.Low ? CabinDoors.Right : 0) | (left.High > left.Low ? CabinDoors.Left : 0); return d != 0 ? d : CabinDoors.Both; } }
+
         /// <summary>The first order: what is in the way beside the doors, and the doors and belts themselves.</summary>
         private void Opens()
         {
@@ -77,7 +80,7 @@ namespace HeliKit
                 GameObject g = h.GetSpawnedPrefab(); if (g == null || h.transform == null || Mathf.Abs(space.InverseTransformPoint(h.transform.position).x) < 1f) continue;
                 if (Outline(g, out Bounds x)) all.Add(x); if (g.GetComponentInChildren<Turret>() != null || g.GetComponentInChildren<LockedGun>() != null) { if (x.center.x > 0f) gunR = true; else gunL = true; }
             }
-            team.Beside = all.ToArray(); Bounds[] whole = all.ToArray(); right = DoorGap.Free(1, team.Beside, ropes != null, team.Two, gunR); left = DoorGap.Free(-1, team.Beside, ropes != null, team.Two, gunL); DoorGap.Slip(ref right, 1, whole, team.Beside); DoorGap.Slip(ref left, -1, whole, team.Beside); holds = true; if (body != null) body.KeepOpen(this); if (look != null) { look.Walks = true; look.Show(); }
+            team.Beside = all.ToArray(); Bounds[] whole = all.ToArray(); right = DoorGap.Free(1, team.Beside, ropes != null, team.Two, gunR); left = DoorGap.Free(-1, team.Beside, ropes != null, team.Two, gunL); DoorGap.Slip(ref right, 1, whole, team.Beside); DoorGap.Slip(ref left, -1, whole, team.Beside); holds = true; if (body != null) body.KeepOpen(this, Ways); if (look != null) { look.Walks = true; look.Show(); }
             Heli.Log.LogInfo($"{Heli.Key} on foot: {team.Inside} men get out, {craft.radarAlt:0.0} m radar height; free of the doors: right {right.Low:0.00} to {right.High:0.00}, left {left.Low:0.00} to {left.High:0.00} m; between hull and weapons: {Lane(right)} right, {Lane(left)} left.");
         }
 
@@ -108,7 +111,7 @@ namespace HeliKit
                     if (order.Step(Time.deltaTime, mine && Stands, team.Inside, team.Stepping)) { team.Hold(false); team.Halt(); team.Sit(); } Tell();
                     if (order.On)
                     {
-                        bool goes = order.Now == ExitOrder.Stage.Going, open = body == null || body.Wide; team.Hold(!goes); if (goes) { if (right.High > right.Low) team.Walk(1, open, right); if (left.High > left.Low) team.Walk(-1, open, left); }
+                        bool goes = order.Now == ExitOrder.Stage.Going, open = body == null || body.Wide(Ways); team.Hold(!goes); if (goes) { team.Ways(0); if (right.High > right.Low) team.Walk(1, open, right); if (left.High > left.Low) team.Walk(-1, open, left); }
                     }
                 }
                 else if (mine && team.Boards(ropes == null || !ropes.Flying)) Say("New men aboard");

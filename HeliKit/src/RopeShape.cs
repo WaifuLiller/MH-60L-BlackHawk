@@ -1,6 +1,6 @@
 namespace HeliKit
 {
-    /// <summary>Written by UH60/tools/rope_skin.py from the braid's strands: how far the surface stands out from or in under the rope's outside, one repeat along and once round.</summary>
+    /// <summary>Written by MH60/tools/rope_skin.py from the braid's strands: how far the surface stands out from or in under the rope's outside, one repeat along and once round.</summary>
     internal static class RopeShape
     {
         internal const int Rows = 12, Sides = 24, Tiles = 4, From = 113; internal const float Repeat = 0.086775f, Unit = 0.004f, Mean = 0.99f;

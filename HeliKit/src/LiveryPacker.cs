@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace HeliKit
 {
-    /// <summary>A painter's picture made ready for the graphics card: every size down to 1 x 1, packed as BC7 (mode 6), a quarter of the memory. Rows from the bottom up, as Unity has them. Nothing in here needs the engine: UH60\tools\liverytest tries it.</summary>
+    /// <summary>A painter's picture made ready for the graphics card: every size down to 1 x 1, packed as BC7 (mode 6), a quarter of the memory. Rows from the bottom up, as Unity has them. Nothing in here needs the engine: MH60\tools\liverytest tries it.</summary>
     internal static class LiveryPacker
     {
         internal const int Smallest = 64, Largest = 4096;

@@ -5,14 +5,14 @@ namespace HeliKit
     /// <summary>
     /// On the rotor. The game plays the rotor at one loudness for its speed; here it follows the load as well, and the slap of the blades is worked out from the flow through the disc.
     /// A blade slaps when it hits the vortex the one before has left. That needs the wake to stay in the plane of the disc: the air coming up through it (sinking, or the disc tilted back in a flare) has to cancel
-    /// the rotor's own wash. Some of it is there in all flight, heard from outside: real ones beat clearly in slow flight and coming towards the camera (UH60\sound\SOURCES.md). A steep climb and a steep dive are quiet, a shallow descent at 50 to 110 knots, a flare and a hard turn are loud. That agrees with NASA's flights of a UH-60A.
+    /// the rotor's own wash. Some of it is there in all flight, heard from outside: real ones beat clearly in slow flight and coming towards the camera (MH60\sound\SOURCES.md). A steep climb and a steep dive are quiet, a shallow descent at 50 to 110 knots, a flare and a hard turn are loud. That agrees with NASA's flights of a MH-60A.
     /// </summary>
     internal sealed class RotorVoice : MonoBehaviour
     {
-        public RotorShaft Shaft; public AudioSource Rotor, Slap; public float Out, In, Loud, Always;
+        public RotorShaft Shaft; public AudioSource Rotor, Slap; public float Out, In, Loud, Always; public StartSound Start;
         private const float Placed = 0.35f;      // in the cockpit: how much stays at the rotor's place, the rest is all around
         private const float Sound = 340f;
-        private float slap, load = 1f, blend = -1f; private bool inside;
+        private float slap, load = 1f, blend = -1f, heard = 1f; private bool inside;
 
         // Late: the camera has changed its view by then, and the game has set its pitch and loudness for this frame. What is set here counts for the next.
         private void LateUpdate()
@@ -30,7 +30,8 @@ namespace HeliKit
                 hang = Mathf.Clamp(s.currentThrust / Mathf.Max(a.GetMass() * 9.81f, 1f), 0f, 2f); want = Hit(s, a, rb, hang);
             }
             load = Mathf.Lerp(load, hang, Mathf.Min(1f, dt / 0.25f)); slap = Mathf.Lerp(slap, want, Mathf.Min(1f, dt / (want > slap ? 0.25f : 0.5f)));
-            s.volume = (inside ? In : Out) * Mathf.Lerp(0.8f, 1f, Mathf.Clamp01(load));      // blades flat on the ground, 2 dB less
+            heard = Mathf.MoveTowards(heard, Start != null ? Mathf.Max(Start.Rotor, Mathf.Clamp01((load - 0.75f) / 0.2f)) : 1f, dt / 1.5f);      // behind the engines while they start, all of it as soon as it lifts
+            s.volume = heard * (inside ? In : Out) * Mathf.Lerp(0.8f, 1f, Mathf.Clamp01(load));      // blades flat on the ground, 2 dB less
 
             if (Slap == null) return;
             float some = inside ? slap : Mathf.Max(slap, Always * Mathf.Clamp01((load - 0.5f) / 0.35f));      // none while the wheels carry it

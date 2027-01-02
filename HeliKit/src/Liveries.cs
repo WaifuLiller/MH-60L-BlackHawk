@@ -18,20 +18,20 @@ namespace HeliKit
         internal struct Place { internal string Set; internal float X, Y, Size; }      // in the whole picture, 0 to 1, from its lower left corner
         internal static readonly List<Place> Places = new List<Place>();
         internal static string Plain = "Standard";
-        /// <summary>Those that come with the mod, after the standard one: name in the list, start of its files (a picture for each place, (files)_(set).x40t; a set without one keeps the standard paint), gloss.</summary>
-        internal static readonly List<(string Name, string Files, float Gloss)> Own = new List<(string, string, float)>();
+        /// <summary>Those that come with the mod, after the standard one: name in the list, start of its files (a picture for each place, (files)_(set).x40t; a set without one keeps the standard paint), gloss, and the side it belongs to by the game's name for it (null: both).</summary>
+        internal static readonly List<(string Name, string Files, float Gloss, string Side)> Own = new List<(string, string, float, string)>();
         internal const string Picture = "livery.png", Meta = "meta.json"; internal const int Smallest = 1024, Largest = 8192; private const float Usual = 0.4f;
 
         /// <summary>One livery's pictures, shared by all who wear it.</summary>
         internal sealed class Sheet
         {
-            internal string Key, File; internal Texture From; internal DateTime Written; internal float Gloss = Usual; internal int Users; internal bool Ready;
+            internal string Key, File; internal Texture From; internal string Names; internal int Limit; internal DateTime Written; internal float Gloss = Usual; internal int Users; internal bool Ready;
             internal float Until; internal readonly Dictionary<string, Texture> Cut = new Dictionary<string, Texture>(); internal readonly Dictionary<Material, Material> Own = new Dictionary<Material, Material>();
             internal void Free() { foreach (Texture t in Cut.Values) if (t != null) UnityEngine.Object.Destroy(t); foreach (Material m in Own.Values) if (m != null) { of.Remove(m); UnityEngine.Object.Destroy(m); } Cut.Clear(); Own.Clear(); Ready = false; }
         }
 
         private static readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>(); private static readonly Dictionary<Material, Material> of = new Dictionary<Material, Material>();      // our copy -> the paint it is a copy of
-        internal static readonly List<LiveryWear> Worn = new List<LiveryWear>(); private static readonly List<Load> loads = new List<Load>(); private static float look;
+        internal static readonly List<LiveryWear> Worn = new List<LiveryWear>(); private static readonly List<Load> loads = new List<Load>(); private static float look; private static int quality;
         private sealed class Load { internal Sheet For; internal DateTime Written; internal UnityWebRequest Web; internal Task<Packed> Work; internal Texture2D Raw; internal string Cache; internal List<(string Set, Texture2D To, Task Fill)> Parts; }
         private sealed class Packed { internal byte[] Bytes; internal int W, H; }
 
@@ -41,7 +41,7 @@ namespace HeliKit
         internal static void Fit(Aircraft craft, AircraftDefinition basis, AircraftDefinition d, Encyclopedia e)
         {
             if (Places.Count == 0) return; List<AircraftParameters.Livery> all = d.aircraftParameters.liveries; if (all == null || all.Count == 0) return;
-            d.aircraftParameters.liveries = all.GroupBy(l => l.faction).SelectMany(g => new[] { Plain }.Concat(Own.Select(o => o.Name)).Select(n => new AircraftParameters.Livery { name = n, faction = g.Key, assetReference = g.First().assetReference })).ToList();
+            d.aircraftParameters.liveries = all.GroupBy(l => l.faction).SelectMany(g => new[] { Plain }.Concat(Own.Where(o => o.Side == null || g.Key != null && g.Key.factionName == o.Side).Select(o => o.Name)).Select(n => new AircraftParameters.Livery { name = n, faction = g.Key, assetReference = g.First().assetReference })).ToList();
         }
 
         // --- which one
@@ -60,7 +60,7 @@ namespace HeliKit
             if (Places.Count == 0 || !Heli.Is(a)) return; bool own = key.Type != LiveryKey.KeyType.Builtin && data != null && data.Texture != null;
             if (!own) { if (a.TryGetComponent(out LiveryWear w) && !w.Due) w.Wear(null); return; }      // also when the one that was chosen could not be loaded
             string id = key.ToString() + " " + data.Texture.GetInstanceID();
-            if (!sheets.TryGetValue(id, out Sheet s)) { s = new Sheet { Key = id, Gloss = data.Glossiness }; try { Slice(s, data.Texture); } catch (Exception e) { s.Free(); Heli.Log.LogWarning($"{Heli.Key}: livery {data.Texture.name} cannot be used: {e.Message}"); return; } sheets[id] = s; }
+            if (!sheets.TryGetValue(id, out Sheet s)) { s = new Sheet { Key = id, Gloss = data.Glossiness, From = data.Texture, Limit = Quality }; try { Slice(s, data.Texture); } catch (Exception e) { s.Free(); Heli.Log.LogWarning($"{Heli.Key}: livery {data.Texture.name} cannot be used: {e.Message}"); return; } sheets[id] = s; }
             On(a).Wear(s);
         }
         private static LiveryWear On(Aircraft a) => a.TryGetComponent(out LiveryWear w) ? w : a.gameObject.AddComponent<LiveryWear>();
@@ -77,20 +77,21 @@ namespace HeliKit
         // --- cutting
 
         /// <summary>On the graphics card, packed as it is, with all its sizes: nothing is unpacked and nothing gets worse.</summary>
-        private static void Slice(Sheet s, Texture t)
+        /// <param name="leave">Our own: so many of the largest sizes are left out, as the game's texture quality asks. Below 0: the game's, which has done that by itself.</param>
+        private static void Slice(Sheet s, Texture t, int leave = -1)
         {
             int side = t.width; if (t.height != side || (side & (side - 1)) != 0 || side < Smallest || side > Largest) throw new InvalidDataException($"it is {t.width} x {t.height}, it must be 2048 x 2048, 4096 x 4096 or 8192 x 8192");
             if (!(t is Texture2D from)) throw new InvalidDataException("it is no plain picture");
             foreach (Place p in Places)
             {
-                if (from.activeMipmapLimit > 0)      // a low texture setting has left the largest sizes out, and copying piece by piece needs them: drawn instead
+                if (leave < 0 && from.activeMipmapLimit > 0)      // a low texture setting has left the largest sizes out, and copying piece by piece needs them: drawn instead
                 {
                     int m = Mathf.RoundToInt(side * p.Size) >> from.activeMipmapLimit; var d = new RenderTexture(m, m, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = Heli.Key + " livery " + p.Set, useMipMap = true, autoGenerateMips = true, anisoLevel = 8, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
                     s.Cut[p.Set] = d; Graphics.Blit(from, d, new Vector2(p.Size, p.Size), new Vector2(p.X, p.Y)); continue;
                 }
-                int n = Mathf.RoundToInt(side * p.Size), sizes = 1; while (n >> sizes >= 4 && sizes < from.mipmapCount) sizes++;      // blocks are 4 x 4
+                int o = Mathf.Max(leave, 0), n = Mathf.RoundToInt(side * p.Size) >> o, sizes = 1; while (n >> sizes >= 4 && sizes + o < from.mipmapCount) sizes++;      // blocks are 4 x 4
                 var c = new Texture2D(n, n, from.format, sizes, !from.isDataSRGB) { name = Heli.Key + " livery " + p.Set, anisoLevel = 8, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; s.Cut[p.Set] = c; c.Apply(false, true);
-                for (int k = 0; k < sizes; k++) Graphics.CopyTexture(from, 0, k, Mathf.RoundToInt(side * p.X) >> k, Mathf.RoundToInt(side * p.Y) >> k, n >> k, n >> k, c, 0, k, 0, 0);
+                for (int k = 0; k < sizes; k++) Graphics.CopyTexture(from, 0, k + o, Mathf.RoundToInt(side * p.X) >> (k + o), Mathf.RoundToInt(side * p.Y) >> (k + o), n >> k, n >> k, c, 0, k, 0, 0);
             }
             s.Ready = true;
         }
@@ -102,14 +103,27 @@ namespace HeliKit
         private static Sheet Attached(Aircraft a, int index)
         {
             List<AircraftParameters.Livery> all = a.GetAircraftParameters().liveries; if (index < 0 || index >= all.Count) return null; string name = all[index].name; int at = Own.FindIndex(o => o.Name == name); if (at < 0) return null;
-            string key = "ours " + name; if (sheets.TryGetValue(key, out Sheet s)) return s; s = new Sheet { Key = key, Gloss = Own[at].Gloss }; var l = new Load { For = s, Parts = new List<(string, Texture2D, Task)>() };
-            try { foreach (Place p in Places) if (Files.Has(Own[at].Files + "_" + p.Set + ".x40t")) { Texture2D t = Model.Beside(Own[at].Files + "_" + p.Set, out Task fill); l.Parts.Add((p.Set, t, fill)); } } catch { Drop(l); throw; }
-            if (l.Parts.Count == 0) return null; loads.Add(l); return sheets[key] = s;
+            string key = "ours " + name; if (sheets.TryGetValue(key, out Sheet s)) return s; s = new Sheet { Key = key, Names = Own[at].Files, Gloss = Own[at].Gloss }; return Fetch(s) ? sheets[key] = s : null;
+        }
+        private static bool Fetch(Sheet s)
+        {
+            s.Limit = Quality; var l = new Load { For = s, Parts = new List<(string, Texture2D, Task)>() };
+            try { foreach (Place p in Places) if (Files.Has(s.Names + "_" + p.Set + ".x40t")) { Texture2D t = Model.Beside(s.Names + "_" + p.Set, out Task fill); l.Parts.Add((p.Set, t, fill)); } } catch { Drop(l); throw; }
+            if (l.Parts.Count == 0) return false; loads.Add(l); return true;
+        }
+
+        private static int Quality => QualitySettings.globalTextureMipmapLimit;
+        /// <summary>The game's texture quality has changed: made anew, the old pictures stay on until then.</summary>
+        private static void Anew(Sheet s)
+        {
+            s.Limit = Quality;
+            try { if (s.File != null) Start(s); else if (s.Names != null) Fetch(s); else if (s.From != null) { s.Ready = false; Again(s); s.Free(); Slice(s, s.From); Again(s); } }
+            catch (Exception e) { Heli.Log.LogWarning($"{Heli.Key}: livery {s.Key} cannot be made anew: {e.Message}"); }
         }
 
         private static void Start(Sheet s)
         {
-            loads.RemoveAll(l => l.For == s && Drop(l)); DateTime at = File.GetLastWriteTimeUtc(s.File); s.Written = at; try { s.Gloss = Mathf.Clamp01(JsonUtility.FromJson<Note>(File.ReadAllText(Path.Combine(Path.GetDirectoryName(s.File), Meta))).Glossiness); } catch (Exception) { s.Gloss = Usual; }
+            s.Limit = Quality; loads.RemoveAll(l => l.For == s && Drop(l)); DateTime at = File.GetLastWriteTimeUtc(s.File); s.Written = at; try { s.Gloss = Mathf.Clamp01(JsonUtility.FromJson<Note>(File.ReadAllText(Path.Combine(Path.GetDirectoryName(s.File), Meta))).Glossiness); } catch (Exception) { s.Gloss = Usual; }
             string cache = Path.Combine(BepInEx.Paths.CachePath, $"{Heli.Key}_livery_{Hash(s.File.ToLowerInvariant() + "|" + at.Ticks + "|" + new FileInfo(s.File).Length):x16}.bin"); var l = new Load { For = s, Written = at, Cache = cache }; loads.Add(l);
             if (File.Exists(cache)) l.Work = Task.Run(() => Read(cache)); else l.Web = Ask(s.File);
         }
@@ -145,6 +159,8 @@ namespace HeliKit
             }
             if (sheets.Count == 0 || Time.unscaledTime < look) return; look = Time.unscaledTime + 1f;
             foreach (Sheet s in sheets.Values) if (s.Users <= 0) gone.Add(s); if (gone.Count > Spare) { gone.Sort((x, y) => y.Until.CompareTo(x.Until)); gone.RemoveRange(0, Spare); gone.RemoveAll(s => Time.unscaledTime < s.Until); } else gone.Clear(); foreach (Sheet s in gone) { sheets.Remove(s.Key); loads.RemoveAll(l => l.For == s && Drop(l)); s.Free(); } gone.Clear();
+            if (quality != Quality) quality = Quality;      // the same twice, a second apart: someone may be going through the list, and the game has to be done with its own
+            else foreach (Sheet s in sheets.Values) if (s.Limit != quality && !loads.Any(l => l.For == s)) Anew(s);
             if (CameraStateManager.cameraMode != CameraMode.selection) return;
             foreach (Sheet s in sheets.Values) if (s.File != null && s.Users > 0 && File.Exists(s.File) && File.GetLastWriteTimeUtc(s.File) != s.Written && !loads.Any(l => l.For == s)) Start(s);
         }
@@ -152,7 +168,7 @@ namespace HeliKit
         {
             if (l.Parts != null)
             {
-                int k = l.Parts.FindIndex(p => p.Fill.IsCompleted); if (k < 0) return false; var done = l.Parts[k]; done.Fill.GetAwaiter().GetResult(); done.To.Apply(false, true); l.For.Cut[done.Set] = done.To; l.Parts.RemoveAt(k);      // one a picture of the game: handing it to the card takes a moment
+                int k = l.Parts.FindIndex(p => p.Fill.IsCompleted); if (k < 0) return false; var done = l.Parts[k]; done.Fill.GetAwaiter().GetResult(); done.To.Apply(false, true); l.Parts.RemoveAt(k); if (l.For.Cut.TryGetValue(done.Set, out Texture was)) Model.Swap(was, done.To); l.For.Cut[done.Set] = done.To;      // one a picture of the game: handing it to the card takes a moment
                 if (l.Parts.Count > 0) return false; l.For.Ready = true; Again(l.For); return true;
             }
             if (l.Web != null)
@@ -165,7 +181,7 @@ namespace HeliKit
             }
             if (!l.Work.IsCompleted) return false; Packed p = l.Work.GetAwaiter().GetResult();
             var whole = new Texture2D(p.W, p.H, TextureFormat.BC7, true, false) { hideFlags = HideFlags.HideAndDontSave };
-            try { whole.LoadRawTextureData(p.Bytes); whole.Apply(false, true); l.For.Ready = false; Again(l.For); l.For.Free(); Slice(l.For, whole); } finally { UnityEngine.Object.Destroy(whole); }
+            try { whole.LoadRawTextureData(p.Bytes); whole.Apply(false, true); l.For.Ready = false; Again(l.For); l.For.Free(); Slice(l.For, whole, l.For.Limit); } finally { UnityEngine.Object.Destroy(whole); }
             Again(l.For); return true;
         }
         /// <summary>Whoever wears it; the standard paint while it is not ready, so that nobody is left with a copy that goes.</summary>

@@ -3,10 +3,10 @@ using System.Linq;
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>
-    /// What can be changed on the Black Hawk with a click in the aircraft menu, the author's list of 2026-12-29. Pieces by their names in the model, places in model space (m). UH60\tools\skintest tries all of it on the model.
+    /// What can be changed on the Black Hawk with a click in the aircraft menu, the author's list of 2026-12-29. Pieces by their names in the model, places in model space (m). MH60\tools\skintest tries all of it on the model.
     /// To add one: a line with its pieces, each a piece of its own in the model, and the spot to click when it is off. As soon as the model has the pieces it answers; before that the line does no harm. For example
     ///   Off("cutters", "Wire cutters", new[] { "wire_cutter_top", "wire_cutter_low" }, Foot(V(0f, 2.2f, 2.9f), 0.15f));
     /// Pieces of the kind "gun" are switched on the mount (Dress.BySkin), as the sight and the magnifier are.
@@ -20,17 +20,23 @@ namespace UH60
             // --- the doors start as the two older settings say
             Add(new SkinTable.Choice { Id = "pilot_doors", Name = "Cockpit doors", Start = () => pilotDoorsOff() ? 1 : 0, Feet = new[] { Foot(V(1.08f, 1.45f, 2.95f), 0.38f), Foot(V(-1.08f, 1.45f, 2.95f), 0.38f) },
                 Versions = new[] { Of("on", "on", "cockpit_door_L", "cockpit_door_R", "glass_cockpit_door_L", "glass_cockpit_door_R", "door_in_L", "door_in_R"), Of("off", "taken off") } });
-            Add(new SkinTable.Choice { Id = "cabin_doors", Name = "Cabin doors", Start = () => doorsOpen() ? 0 : 1, Also = new[] { "sliding_door_L", "sliding_door_R", "glass_sliding_door_L", "glass_sliding_door_R", "sliding_in_L", "sliding_in_R" },
-                Versions = new[] { Of("open", "open"), Of("shut", "shut") }, Wear = (craft, v, atOnce) => { if (craft.TryGetComponent(out HeliBody b)) b.Tell(v == 0, atOnce); },
-                Can = (craft, v) => v == 0 || !craft.TryGetComponent(out HeliBody b) || !b.Held, Why = "stay open with ropes or men in them" });
+            CabinSound.Open = craft => SkinLook.Wears(craft, SkinTable.Find("pilot_doors"), 1);
+            SkinTable.Split["cabin_doors"] = new[] { "cabin_door_L", "cabin_door_R" };      // one choice for both, up to 1.4.2
+            foreach (int side in new[] { CabinDoors.Left, CabinDoors.Right })
+            {
+                string s = side == CabinDoors.Left ? "_L" : "_R";
+                Add(new SkinTable.Choice { Id = CabinDoors.Choice(side), Name = side == CabinDoors.Left ? "Left cabin door" : "Right cabin door", Start = () => doorsOpen() ? 0 : 1, Also = new[] { "sliding_door" + s, "glass_sliding_door" + s, "sliding_in" + s },
+                    Versions = new[] { Of("open", "open"), Of("shut", "shut") }, Wear = (craft, v, atOnce) => { if (craft.TryGetComponent(out HeliBody b)) b.Tell(side, v == 0, atOnce); },
+                    Can = (craft, v) => v == 0 || !craft.TryGetComponent(out HeliBody b) || (b.HeldDoors & side) == 0, Why = "stays open with ropes or men in it" });
+            }
 
             // --- there or not
             // Where the hull below would be bare, a cover comes with "off" (tools/pack_covers.py), and that is what is clicked to get the part back.
             Covered("probe", "Refuelling probe", 1 << 16, new[] { "refuel_probe" }, 1 << 20, new[] { "probe_cap" });
             Off("hoist", "Rescue hoist", new[] { "hoist" }, Foot(V(1.05f, 2.15f, 0.35f), 0.20f));
             Off("radar", "Nose radar", new[] { "radar_housing" }, Foot(V(0f, 1.10f, 4.50f), 0.25f));
-            Off("cross", "Cross antenna", new[] { "cross_antenna" }, Foot(V(0.19f, 2.42f, 1.72f), 0.14f));
-            Off("pod", "Sensors over the windscreen", new[] { "windscreen_pod" }, Foot(V(0f, 2.10f, 3.15f), 0.18f));
+            Off("cross", "Cross antenna", new[] { "cross_antenna" }, Foot(V(0.19f, 2.44f, 1.63f), 0.14f));
+            Off("pod", "Sensors over the windscreen", new[] { "windscreen_pod" }, Foot(V(0f, 2.02f, 3.15f), 0.18f));
             Off("frames", "Side sensor frames", new[] { "side_frame_L", "side_frame_R" }, Foot(V(1.15f, 1.75f, 2.20f), 0.16f), Foot(V(-1.15f, 1.75f, 2.20f), 0.16f)).Versions[0].Brass = 1 << 17;
             Off("rail", "Rail antenna", new[] { "tail_rail_L" }, Foot(V(-0.40f, 0.85f, -4.60f), 0.20f));
             Off("number", "Window number", new[] { "number_sliding_door_L", "number_sliding_door_R" }, Foot(V(1.195f, 1.325f, -0.535f), 0.15f, "sliding_door_R"), Foot(V(-1.195f, 1.325f, -0.535f), 0.15f, "sliding_door_L")).Thin = true;

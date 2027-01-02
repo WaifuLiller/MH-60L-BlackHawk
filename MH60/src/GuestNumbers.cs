@@ -2,7 +2,7 @@ using System.Linq;
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>Seats, doors and rope places for another mod's soldiers (OtherSquads): the same seats as our own men's (soldier_seats.txt: the hips' x and z), the same bar as our ropes'.</summary>
     internal static class GuestNumbers

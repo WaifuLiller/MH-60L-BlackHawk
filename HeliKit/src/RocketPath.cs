@@ -5,7 +5,7 @@ namespace HeliKit
 {
     /// <summary>
     /// Where a rocket without a laser spot goes, step by step as the game's Missile moves it: thrust along the nose, gravity, wind, fins that turn the flight towards the nose, and its steering at a point 10 km ahead of the launch.
-    /// It starts with the helicopter's own movement, so drift and turns carry over. Knows nothing of the game (test: UH60\tools\hudtest).
+    /// It starts with the helicopter's own movement, so drift and turns carry over. Knows nothing of the game (test: MH60\tools\hudtest).
     /// </summary>
     internal sealed class RocketPath
     {

@@ -71,8 +71,8 @@ namespace HeliKit
             axis.SetPositionAndRotation(at, Quaternion.LookRotation(SpinBack ? push : -push, Mathf.Abs(push.y) < 0.9f ? Vector3.up : Vector3.forward));
             spin.SetParent(axis, false); spin.localPosition = Vector3.zero; spin.localRotation = Quaternion.identity; spin.localScale = Vector3.one;
             uint mask = old != null ? old.renderingLayerMask : 1u; int layer = spin.gameObject.layer; int coarsest = ps.Max(p => p.Lod);
-            var blades = new List<Renderer>(); Material smear = f.fastMaterial;
-            foreach (Model.Piece p in ps) { Renderer r = Dress.Show(p, spin, p.Name, layer, mask, false); if (p.Name.StartsWith("tailblade", StringComparison.Ordinal)) blades.Add(r); Rotor.Watch(lod, r, p.Lod, p.Lod == coarsest ? int.MaxValue : p.Lod); } spin.localRotation = Quaternion.Euler(0f, 0f, Parked);
+            var shown = new List<(string, Transform)>(); var blades = new List<Renderer>(); Material smear = f.fastMaterial;
+            foreach (Model.Piece p in ps) { Renderer r = Dress.Show(p, spin, p.Name, layer, mask, false); shown.Add((p.Name, r.transform)); if (p.Name.StartsWith("tailblade", StringComparison.Ordinal)) blades.Add(r); Rotor.Watch(lod, r, p.Lod, p.Lod == coarsest ? int.MaxValue : p.Lod); } spin.localRotation = Quaternion.Euler(0f, 0f, Parked); TailPitch.Fit(craft, f, spin, shown.ToArray());
             // The base's own shape: the game puts these back on every frame.
             f.slowMesh = f.fastMesh = null; f.meshFilter.sharedMesh = null; f.fastMaterial = f.slowMaterial;
             int each = ps.Count(p => p.Lod == 0 && p.Name.StartsWith("tailblade", StringComparison.Ordinal));

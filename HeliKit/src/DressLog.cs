@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>Every few seconds one line with what the player's helicopter is doing, for ours and for the unchanged base aircraft: the base's lever in a calm hover shows whether UH60\tools\flysim.py counts as the game does.</summary>
+    /// <summary>Every few seconds one line with what the player's helicopter is doing, for ours and for the unchanged base aircraft: the base's lever in a calm hover shows whether MH60\tools\flysim.py counts as the game does.</summary>
     internal static class FlightLog
     {
         internal static bool On = true; internal static float Every = 5f;

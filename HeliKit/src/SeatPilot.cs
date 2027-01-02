@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>Numbers of the hands that fly while the player sits at a window gun. Chosen by flying them in UH60\tools\seatsim (the game's flight code offline).</summary>
+    /// <summary>Numbers of the hands that fly while the player sits at a window gun. Chosen by flying them in MH60\tools\seatsim (the game's flight code offline).</summary>
     internal static class SeatPilotSettings
     {
         internal static float Slow = 8f;            // m/s: any slower when he sits down, and it stops and hovers
@@ -11,6 +11,7 @@ namespace HeliKit
         internal static float Turning = 4f, Rate = 0.16f;     // m/s2 sideways and rad/s in a turn at full stick
         internal static float Lever = 40f;          // m of height for the whole lever
         internal static float Up = 7f, Down = 3f;   // m/s
+        internal static float Catch = 2.5f;         // m/s2: how it ends a climb or a sink it is given
         internal static float Room = 14f;           // m kept over the ground on the way; it never comes down to that by itself when it began lower
         internal static float Tilt = 5.5f;          // m/s2 of lean at most, 29 degrees
         internal static float Slack = 0.88f, Least = 0.78f, Low = 0.1f;     // share of the rotor's proper speed below which the lever comes down, and at which only Low is left of it. With both engines and all of the lever it stays above the first
@@ -27,12 +28,13 @@ namespace HeliKit
         internal bool Weak => most < 1f;                // the rotor is losing its speed
         internal bool Failing => most < 0.9f;           // and by more than a hard climb with all it carries takes from it
         internal bool Hovers => Speed < 1f;
-        private readonly HoverDrift drift = new HoverDrift(); private Vector3 way, wish, gain, lean, nose; private float learnt, wasLever = float.NaN, floor, most = 1f; private bool stands;
+        private readonly HoverDrift drift = new HoverDrift(); private Vector3 way, wish, gain, lean, nose; private float learnt, wasLever = float.NaN, floor, most = 1f, going, ease; private bool stands;      // going: m/s up or down it had when he let go; that is caught at ease m/s2, not all at once with the lever
 
         internal SeatPilot(HoverHold.Air a, float lever)
         {
             nose = Flat(a.Ahead).normalized; Speed = Vector3.Dot(a.Speed, nose); if (Speed < SeatPilotSettings.Slow) Speed = 0f; Speed = Mathf.Min(Speed, SeatPilotSettings.Fastest);
             wish = Flat(a.Speed); lean = Vector3.ClampMagnitude(Flat(a.Up) / Mathf.Max(a.Up.y, 0.5f) * 9.81f, Speed > 0f ? 2.5f : 1f); learnt = Mathf.Clamp(lever, 0.3f, 0.9f); floor = Mathf.Clamp(a.Height, 3f, SeatPilotSettings.Room);
+            going = Mathf.Clamp(a.Speed.y, -12f, 12f); ease = going < 0f ? Mathf.Max(SeatPilotSettings.Catch, going * going / (2f * Mathf.Max(a.Height - 8f, 1f))) : SeatPilotSettings.Catch;      // sinking near the ground: as hard as it takes
         }
 
         /// <summary>To a stop, and there it hovers.</summary>
@@ -63,9 +65,9 @@ namespace HeliKit
             o.Yaw = Mathf.Clamp((Vector3.Cross(ahead, nose).y * 0.8f + rate) / a.Rates.y, -0.4f, 0.4f);
 
             // The height it had, over the sea and not over every hill, but never too near to what is below or ahead.
-            float moved = float.IsNaN(wasLever) ? 0f : (hands.Lever - wasLever) * SeatPilotSettings.Lever; wasLever = hands.Lever; way.y += moved + (drift.Speed.y - a.Speed.y) * dt; if (moved != 0f && a.Height > 6f) floor = Mathf.Max(floor, 6f);
+            float moved = float.IsNaN(wasLever) ? 0f : (hands.Lever - wasLever) * SeatPilotSettings.Lever; wasLever = hands.Lever; going = Mathf.MoveTowards(going, 0f, ease * dt); way.y += moved + (going + drift.Speed.y - a.Speed.y) * dt; if (moved != 0f && a.Height > 6f) floor = Mathf.Max(floor, 6f);
             way.y = Mathf.Max(way.y, floor - a.Height);
-            float rise = Mathf.Clamp(way.y * HoverSettings.Near, -SeatPilotSettings.Down, SeatPilotSettings.Up); if (climb > rise) rise = Mathf.Min(climb, SeatPilotSettings.Up); rise += drift.Speed.y - a.Speed.y;
+            float rise = Mathf.Clamp(way.y * HoverSettings.Near, -SeatPilotSettings.Down, SeatPilotSettings.Up); if (climb > rise) rise = Mathf.Min(climb, SeatPilotSettings.Up); rise += going + drift.Speed.y - a.Speed.y;
             // Without the power to hold the height, a lever pulled further only stops the rotor, and then nothing carries it at all: so it comes down with the rotor's speed. What is lost of the height is not fetched back.
             most = rotor < SeatPilotSettings.Slack ? Mathf.Lerp(SeatPilotSettings.Low, 1f, Mathf.InverseLerp(SeatPilotSettings.Least, SeatPilotSettings.Slack, rotor)) : 1f; if (Weak) { way.y = Mathf.Min(way.y, 0f); if (rise > 0f) dt = 0f; }
             learnt = Mathf.Clamp01(learnt + rise * HoverSettings.Trim * dt); o.Lever = Mathf.Min(Mathf.Clamp01(learnt / Mathf.Clamp(a.Up.y, 0.8f, 1f) + rise * HoverSettings.Grip + drift.Lever), most); return o;

@@ -13,7 +13,7 @@ namespace HeliKit
             internal (string place, string mount)[] Of; internal int Least = 1;                  // holds when this many of these mounts hang in their places
             internal string[] Shows = Array.Empty<string>(), PutsAway = Array.Empty<string>();   // there only when it holds; there only when it doesn't
             internal bool Covers;                                                                // ours take the place of the mounts' own look; the mounts themselves stay and work
-            internal bool Opens;                                                                 // both cabin doors stand open while it holds
+            internal int Opens;                                                                  // these cabin doors stand open while it holds: 1 right, 2 left, 3 both
             internal double[][] Room = Array.Empty<double[]>();                                  // what the fast ropes meet of these pieces: boxes as in RopeSettings.Full
             internal (string piece, int side)[] Yields = Array.Empty<(string, int)>();           // of what it shows: away while the fast rope on that side is out (1 right, -1 left)
             internal string[] Men = Array.Empty<string>();                                       // of what it shows: men who may leave one by one (ChoiceLook.Leaves), so each has a carrier of his own
@@ -77,7 +77,7 @@ namespace HeliKit
     /// </summary>
     internal sealed class ChoiceLook : MonoBehaviour
     {
-        public Aircraft Craft; public int[] Least; public bool[] Covers, Fills, Opens;      // one of each for every choice
+        public Aircraft Craft; public int[] Least; public bool[] Covers, Fills; public int[] Opens;      // one of each for every choice
         public string[] Places, Mounts; public int[] For;                                              // the mounts that count, and for which choice
         public Transform[] Things = new Transform[0]; public int[] Shows = new int[0], PutsAway = new int[0], Yields = new int[0]; public string[] Men = new string[0]; public bool[] Late = new bool[0];      // what is switched: the choices, as bits; the side whose rope it makes way for; the name by which it leaves, if it may; there only once that has left
         private readonly HashSet<string> gone = new HashSet<string>();      // men who have left their seats, and belts that are open
@@ -94,7 +94,7 @@ namespace HeliKit
 
         private void Look()
         {
-            HardpointSet[] sets = Craft.weaponManager.hardpointSets; int now = 0; bool full = false, open = false; double[][] room = Array.Empty<double[]>();
+            HardpointSet[] sets = Craft.weaponManager.hardpointSets; int now = 0; bool full = false; int open = 0; double[][] room = Array.Empty<double[]>();
             for (int c = 0; c < Least.Length; c++)
             {
                 int n = 0; for (int i = 0; i < For.Length; i++) if (For[i] == c && Hangs(sets, i) != null) n++;
@@ -102,7 +102,7 @@ namespace HeliKit
                 now |= 1 << c; full |= Fills[c]; open |= Opens[c]; if (Dress.Choices[c].Room.Length > 0) room = room.Concat(Dress.Choices[c].Room).ToArray();
                 if (Covers[c]) for (int i = 0; i < For.Length; i++) if (For[i] == c && Hangs(sets, i) is HardpointSet s) foreach (Hardpoint h in s.hardpoints) Cover(h.GetSpawnedPrefab());
             }
-            Guests = 0; OtherSquads.Loaded(Craft); Full = full; Room = room; if (body == null) body = GetComponent<HeliBody>(); if (body != null) { if (open) body.OpenAtOnce(this); else body.LetGo(this); }
+            Guests = 0; OtherSquads.Loaded(Craft); Full = full; Room = room; if (body == null) body = GetComponent<HeliBody>(); if (body != null) { if (open != 0) body.OpenAtOnce(this, open); else body.LetGo(this); }
             holds = now; gone.Clear(); Show();      // a loadout newly hung up has all its men
         }
 

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace HeliKit
 {
     /// <summary>
-    /// What can be changed on the helicopter by clicking it in the selection screen, and which version the player has chosen. Knows nothing of the game: UH60\tools\skintest runs the very same code.
+    /// What can be changed on the helicopter by clicking it in the selection screen, and which version the player has chosen. Knows nothing of the game: MH60\tools\skintest runs the very same code.
     /// Nothing is kept twice: a choice with a Place is the loadout menu's own list, which the click only turns on; all others are kept here, and only where they differ from the version they start with.
     /// </summary>
     internal static class SkinTable
@@ -90,12 +90,15 @@ namespace HeliKit
         /// <summary>Is it out of the way of something the loadout has put there.</summary>
         internal static bool Hidden(string piece, Component craft) { foreach (Choice c in Choices) if (c.Tuck != null && Array.IndexOf(c.Tucked, piece) >= 0 && c.Tuck(craft)) return true; return false; }
 
+        /// <summary>A choice of an older build that has become several: its name and theirs.</summary>
+        internal static readonly Dictionary<string, string[]> Split = new Dictionary<string, string[]>();
+
         // --- the one line in the settings file: hoist=off; probe=off
 
         internal static string Write() => string.Join("; ", kept.Where(k => { Choice c = Find(k.Key); return c == null || c.Versions.Length == 0 || c.Versions[First(c)].Id != k.Value; }).OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => k.Key + "=" + k.Value));
         internal static void Read(string line)
         {
-            kept.Clear(); foreach (string s in (line ?? "").Split(';')) { int e = s.IndexOf('='); if (e <= 0) continue; string id = s.Substring(0, e).Trim(), v = s.Substring(e + 1).Trim(); if (id.Length > 0 && v.Length > 0) kept[id] = v; } Tell();
+            kept.Clear(); foreach (string s in (line ?? "").Split(';')) { int e = s.IndexOf('='); if (e <= 0) continue; string id = s.Substring(0, e).Trim(), v = s.Substring(e + 1).Trim(); if (id.Length == 0 || v.Length == 0) continue; if (!Split.TryGetValue(id, out string[] now)) kept[id] = v; else foreach (string n in now) if (!kept.ContainsKey(n)) kept[n] = v; } Tell();
         }
     }
 }

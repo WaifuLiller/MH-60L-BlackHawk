@@ -45,7 +45,7 @@ namespace HeliKit
         {
             foreach (StubWings old in craft.GetComponents<StubWings>()) if (old.Key == Heli.Key) UnityEngine.Object.DestroyImmediate(old);
             StoresSettings.Wing[] all = StoresSettings.Wings; AeroPart[] parts = Parts.Select(Dress.Get).Where(p => p != null).ToArray();
-            var w = craft.gameObject.AddComponent<StubWings>(); w.Key = Heli.Key; w.Craft = craft; w.Pylons = places.Count; w.Left = left; w.Right = right; w.Barred = new[] { Ropes.Place, DoorTeam.Left, DoorTeam.Right }.Where(s => s != null).Select(s => sets.IndexOf(s)).ToArray(); w.Parts = parts;
+            var w = craft.gameObject.AddComponent<StubWings>(); w.Key = Heli.Key; w.Craft = craft; w.Pylons = places.Count; w.Left = left; w.Right = right; var barred = new (HardpointSet set, int doors)[] { (Ropes.Place, StubWings.Both), (DoorTeam.Left, 2), (DoorTeam.Right, 1) }.Where(s => s.set != null).ToArray(); w.Barred = barred.Select(s => sets.IndexOf(s.set)).ToArray(); w.Doors = barred.Select(s => s.doors).ToArray(); w.Parts = parts;
             w.Cabin = StubWings.Squads = SquadSettings.Of.Select(o => sets.FindIndex(s => s.name == o.place)).Where(i => i >= 0).ToArray();
             w.Kinds = places.Select(p => p.kind).ToArray(); w.OnRight = places.Select(p => p.marker.EndsWith("_R")).ToArray(); w.Takes = all.Select((_, i) => Takes(i, places)).ToArray();
             if (w.Takes.Any(t => t != 0)) foreach (string n in all.Where((_, i) => w.Takes[i] == 0).Select(x => x.Name)) Heli.Log.LogInfo($"{Heli.Key}: the model has no {n} wing, {all[WingChoice.For(~0, w.Takes)].Name} serves for all loads.");

@@ -49,7 +49,7 @@ namespace HeliKit
         internal static void Unload()
         {
             foreach (Waiting w in waiting) try { w.Fill.Wait(); } catch (Exception) { }      // still writing into the pictures that go now
-            waiting.Clear(); Ready = false; Icons.Free(); BootFilm.Free(); SkinMode.Forget(); Rig.Unload(); Rigid.Unload(); GunFire.Unload(); SightDot.Unload(); GunMotion.Unload(); CockpitFit.Unload();
+            waiting.Clear(); foreach (Waiting w in again) { try { w.Fill.Wait(); } catch (Exception) { } UnityEngine.Object.Destroy(w.To); } again.Clear(); todo.Clear(); worn.Clear(); Ready = false; Icons.Free(); BootFilm.Free(); SkinMode.Forget(); Rig.Unload(); Rigid.Unload(); GunFire.Unload(); SightDot.Unload(); GunMotion.Unload(); CockpitFit.Unload();
             foreach (Piece p in Pieces) if (p.Mesh != null) UnityEngine.Object.Destroy(p.Mesh);
             foreach (Texture2D t in textures.Values) if (t != null) UnityEngine.Object.Destroy(t);
             Pieces.Clear(); foreach (var k in known) k.Clear(); Marks.Clear(); textures.Clear();
@@ -128,6 +128,18 @@ namespace HeliKit
             return m;
         }
 
+        /// <summary>The same shape with only the points its triangles use, in their old order. CombineMeshes takes all points of a piece along for each of its materials.</summary>
+        internal static Mesh Tidy(Mesh m)
+        {
+            int n = m.vertexCount, k = 0; var tris = new int[m.subMeshCount][]; var to = new int[n];
+            for (int s = 0; s < tris.Length; s++) { tris[s] = m.GetTriangles(s); foreach (int i in tris[s]) to[i] = 1; }
+            for (int i = 0; i < n; i++) to[i] = to[i] == 0 ? -1 : k++; if (k == n || k == 0) return m;
+            T[] Used<T>(T[] a) { if (a.Length != n) return a; var b = new T[k]; for (int i = 0; i < n; i++) if (to[i] >= 0) b[to[i]] = a[i]; return b; }
+            var t = new Mesh { name = m.name, hideFlags = m.hideFlags, indexFormat = k > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = Used(m.vertices), normals = Used(m.normals), tangents = Used(m.tangents), uv = Used(m.uv), subMeshCount = tris.Length };
+            for (int s = 0; s < tris.Length; s++) { int[] a = tris[s]; for (int i = 0; i < a.Length; i++) a[i] = to[a[i]]; t.SetTriangles(a, s, false); }
+            UnityEngine.Object.DestroyImmediate(m); return t;
+        }
+
         /// <summary>A picture by its name without ending (written by tools\x40files.py); shared, and destroyed by Unload.</summary>
         internal static Texture2D Tex(string name)
         {
@@ -136,6 +148,39 @@ namespace HeliKit
         }
         /// <summary>The same for something that is only drawn with it: while the mod loads, the picture is unpacked beside the game and is there at the end (Together).</summary>
         internal static Texture2D Later(string name) => Borrowed.Theirs(name) is Texture2D game && game != null ? game : textures.TryGetValue(name, out Texture2D t) && t != null ? t : Load(name, together);
+
+        /// <summary>Later for a picture that only the helicopter's own materials show: it follows the game's texture quality. Not for one that is read back, cut up or copied piece by piece.</summary>
+        internal static Texture2D Worn(string name) => Borrowed.Theirs(name) is Texture2D game && game != null ? game : textures.TryGetValue(name, out Texture2D t) && t != null ? t : Load(name, together, true);
+        /// <summary>One that has been read and is wanted no more.</summary>
+        internal static void Drop(string name) { if (!textures.TryGetValue(name, out Texture2D t)) return; textures.Remove(name); UnityEngine.Object.Destroy(t); }
+
+        // --- the game's texture quality. A picture made here takes the limit that holds when it goes to the card, and keeps it: a change later on does nothing to it, though activeMipmapLimit then tells the new one. So they are read again.
+
+        private static readonly HashSet<string> worn = new HashSet<string>(); private static readonly Queue<string> todo = new Queue<string>(); private static readonly List<Waiting> again = new List<Waiting>(); private static int limit, seen; private static float look;
+        private static readonly string[] shown = { "_BaseMap", "_MainTex", "_BumpMap", "_MetallicGlossMap", "_EmissionMap" };
+
+        /// <summary>Once a picture of the game: after a change of its texture quality ours are made anew, one at a time, and put in place of the old ones.</summary>
+        internal static void Follow()
+        {
+            if (!Ready || together || worn.Count == 0) return;
+            if (again.Count > 0 && again[0].Fill.IsCompleted)
+            {
+                Waiting w = again[0]; again.RemoveAt(0);
+                try { w.Fill.GetAwaiter().GetResult(); w.To.Apply(false, true); Swap(textures.TryGetValue(w.Name, out Texture2D was) ? was : null, w.To); textures[w.Name] = w.To; }
+                catch (Exception e) { UnityEngine.Object.Destroy(w.To); Heli.WarnOnce($"{Heli.Key}: {w.Name} keeps its old size: {e.Message}"); }
+            }
+            while (again.Count < 2 && todo.Count > 0) { string n = todo.Dequeue(); try { Texture2D t = Beside(n, out Task fill); again.Add(new Waiting { Name = n, To = t, Fill = fill }); } catch (Exception e) { Heli.WarnOnce($"{Heli.Key}: {n} keeps its old size: {e.Message}"); } }
+            if (again.Count > 0 || Time.unscaledTime < look) return; look = Time.unscaledTime + 1f;
+            int now = QualitySettings.globalTextureMipmapLimit; if (now != seen) { seen = now; return; } if (now == limit) return;      // the same twice, a second apart: someone may be going through the list
+            Heli.Log.LogInfo($"{Heli.Key}: texture quality changed from {limit} to {now}, {worn.Count} pictures are made anew."); limit = now; foreach (string n in worn) todo.Enqueue(n);
+        }
+        /// <summary>In every material that shows the one, the other; then the one goes.</summary>
+        internal static void Swap(Texture was, Texture to)
+        {
+            if (was == null) return;
+            foreach (Material m in Resources.FindObjectsOfTypeAll<Material>()) foreach (string p in shown) if (m.HasTexture(p) && ReferenceEquals(m.GetTexture(p), was)) m.SetTexture(p, to);
+            UnityEngine.Object.Destroy(was);
+        }
 
         private const int Workers = 4, Most = 96 << 20;      // at once; bytes unpacked at a time that the card does not have yet
         private struct Waiting { internal string Name; internal Texture2D To; internal Task Fill; internal int Size; }
@@ -149,29 +194,29 @@ namespace HeliKit
             if (w.To != null) w.To.Apply(false, true);
         }
 
-        private static Texture2D Load(string name, bool later)
+        private static Texture2D Load(string name, bool later, bool follow = false)
         {
             if (name == "gunner_C" && Borrowed.Makes(name)) { Texture2D ours = Load("gunner_P", false); try { return textures[name] = Borrowed.Paint(ours); } finally { textures.Remove("gunner_P"); UnityEngine.Object.Destroy(ours); } }
-            Stream s = Files.Open(name + ".x40t", out int size); try { return Load(name, later, ref s, size); } finally { s?.Dispose(); }
+            Stream s = Files.Open(name + ".x40t", out int size); try { Texture2D t = Load(name, later, follow, ref s, size); if (follow) { if (worn.Count == 0) limit = QualitySettings.globalTextureMipmapLimit; worn.Add(name); } return t; } finally { s?.Dispose(); }
         }
-        /// <summary>One that is not wanted always, at any time: made at once and empty, filled beside the game. The caller waits for fill, then calls Apply(false, true); it is his to destroy, never before fill has ended.</summary>
+        /// <summary>One for a material (see Worn) that is not wanted always, at any time: made at once and empty, filled beside the game. The caller waits for fill, then calls Apply(false, true); it is his to destroy, never before fill has ended.</summary>
         internal static Texture2D Beside(string name, out Task fill)
         {
-            Stream s = Files.Open(name + ".x40t", out int size); try { Texture2D t = Empty(name, s, size, out Unity.Collections.NativeArray<byte> to); Stream mine = s; s = null; fill = Task.Run(() => { using (mine) Fill(mine, to, name); }); return t; } finally { s?.Dispose(); }
+            Stream s = Files.Open(name + ".x40t", out int size); try { Texture2D t = Empty(name, s, size, true, out Unity.Collections.NativeArray<byte> to); Stream mine = s; s = null; fill = Task.Run(() => { using (mine) Fill(mine, to, name); }); return t; } finally { s?.Dispose(); }
         }
-        private static Texture2D Empty(string name, Stream s, int size, out Unity.Collections.NativeArray<byte> to)
+        private static Texture2D Empty(string name, Stream s, int size, bool follow, out Unity.Collections.NativeArray<byte> to)
         {
             Texture2D t; using var r = new BinaryReader(s, Encoding.UTF8, true);
             TextureFormat f = r.ReadInt32() switch { 0 => TextureFormat.DXT1, 1 => TextureFormat.BC7, 2 => TextureFormat.BC5, 3 => TextureFormat.RGBA32, 4 => TextureFormat.DXT5, int x => throw new InvalidDataException(name + ".x40t: format " + x) };
             int w = r.ReadInt32(), h = r.ReadInt32(), mips = r.ReadInt32(); bool srgb = r.ReadInt32() != 0;
-            t = new Texture2D(w, h, f, mips, !srgb) { name = Heli.Key + " " + name, anisoLevel = 8, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave };
+            t = new Texture2D(w, h, f, mips, !srgb, false, new MipmapLimitDescriptor(follow, null)) { name = Heli.Key + " " + name, anisoLevel = 8, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave };
             // Straight into the picture's own memory: together they are half a gigabyte.
             to = t.GetRawTextureData<byte>(); if (to.Length != size - 20) { UnityEngine.Object.Destroy(t); throw new InvalidDataException($"{name}.x40t has {size - 20} bytes, its size asks for {to.Length}"); }
             return t;
         }
-        private static Texture2D Load(string name, bool later, ref Stream s, int size)
+        private static Texture2D Load(string name, bool later, bool follow, ref Stream s, int size)
         {
-            Texture2D t = Empty(name, s, size, out Unity.Collections.NativeArray<byte> to);
+            Texture2D t = Empty(name, s, size, follow, out Unity.Collections.NativeArray<byte> to);
             if (!later) { try { Fill(s, to, name); } catch { UnityEngine.Object.Destroy(t); throw; } t.Apply(false, true); return textures[name] = t; }
             while (waiting.Count >= Workers || waiting.Count > 0 && waiting.Sum(x => (long)x.Size) + size > Most) Finish(0);
             Stream mine = s; s = null; waiting.Add(new Waiting { Name = name, To = t, Size = size, Fill = Task.Run(() => { using (mine) Fill(mine, to, name); }) }); return textures[name] = t;

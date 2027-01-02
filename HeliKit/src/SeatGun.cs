@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>A heavy gun that hangs in its mount and is pulled after the eyes: a damped spring for swing and tip, in degrees. Tried in UH60\tools\seatsim ("gun").</summary>
+    /// <summary>A heavy gun that hangs in its mount and is pulled after the eyes: a damped spring for swing and tip, in degrees. Tried in MH60\tools\seatsim ("gun").</summary>
     internal sealed class SeatGun
     {
         private const float Pull = 9f, Damp = 0.62f, Fastest = 160f, Bounce = 0.2f;      // rad/s, share of critical, degrees a second, what is left of the speed at a stop

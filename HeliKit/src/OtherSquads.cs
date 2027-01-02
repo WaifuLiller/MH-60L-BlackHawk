@@ -243,10 +243,10 @@ namespace HeliKit
         internal void Anew() { if (look != null) look.Guests = OtherSquads.Rows(craft); next = Time.time + 1f; }
 
         internal void Leave() { if (open && body != null) body.LetGo(this); open = false; }
-        internal bool Hold() { until = Time.time + 0.5f; Slide(); return body == null || body.Wide; }
+        internal bool Hold() { until = Time.time + 0.5f; Slide(); return body == null || body.Wide(CabinDoors.Both); }
         private void Slide()
         {
-            bool want = OtherSquads.On && (Manual || Time.time < until || OtherSquads.OnRope(craft)); if (want == open || body == null) return; open = want; if (want) body.KeepOpen(this); else body.LetGo(this);
+            bool want = OtherSquads.On && (Manual || Time.time < until || OtherSquads.OnRope(craft)); if (want == open || body == null) return; open = want; if (want) body.KeepOpen(this, CabinDoors.Both); else body.LetGo(this);
         }
         private void LateUpdate()
         {

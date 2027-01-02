@@ -1,9 +1,9 @@
 using System.Linq;
 using HeliKit;
 
-namespace UH60
+namespace MH60
 {
-    /// <summary>The UH-60L's window guns and store places. Field of fire from the Army manual (TM 1-1520-237-10, chapter 4). UH60\tools\check_guns.py reads this file: keep one number per line and the cones and wings as they are written.</summary>
+    /// <summary>The MH-60L's window guns and store places. Field of fire from the Army manual (TM 1-1520-237-10, chapter 4). MH60\tools\check_guns.py reads this file: keep one number per line and the cones and wings as they are written.</summary>
     internal static class GunNumbers
     {
         internal static void Set()
@@ -75,7 +75,7 @@ namespace UH60
                     Rate = 6000f, Belt = 4000, Spare = 0, Reload = 0f, Empty = 184f, Speed = 850f, Range = 1200f, Spread = 4f, Recoil = 12f, Tracer = 10, TracerSize = 1.1f, Surface = 0.15f, Air = 0.08f, Cost = 0.10f,
                     Pitch = 1.10f, Volume = 0.85f, Muzzle = 0.75f, Rotary = true, Spin = 6000f, Sound = "m134",
                     Fire = 1f, Grip = new UnityEngine.Vector3(0.082f, -0.012f, -0.345f), Feed = new UnityEngine.Vector3(-0.080f, -0.100f, -0.105f),
-                    // Measured on the model (E:\UH60\m134\gun\README.md): the cases leave the big horn's mouth. The links come out of the same horn, as the author wants it: from anywhere else they seem to fall out of nothing. 1.8 cm inside the mouth, so that they are seen coming out.
+                    // Measured on the model (m134\gun\README.md): the cases leave the big horn's mouth. The links come out of the same horn, as the author wants it: from anywhere else they seem to fall out of nothing. 1.8 cm inside the mouth, so that they are seen coming out.
                     Drop = new UnityEngine.Vector3(-0.135f, -0.0239f, 0.0589f), Throw = new UnityEngine.Vector3(-2.45f, -2.28f, -0.54f), Links = new UnityEngine.Vector3(-0.135f, -0.0239f, 0.0589f), LinksThrow = new UnityEngine.Vector3(-1.9f, -1.8f, -0.42f),
                 },
             };
@@ -93,7 +93,7 @@ namespace UH60
             StoresSettings.Outer = wing;
             StoresSettings.Front = new[] { "Troopsx8_UtilityHelo1_F" };
             StoresSettings.Rear = new[] { "Troopsx8_UtilityHelo1_R" };
-            StoresSettings.Hook = new[] { "CargoHook" };
+            StoresSettings.Hook = new[] { "CargoHook" }; StoresSettings.HookOwn = true;
             StoresSettings.TroopScale = 0.75f;      // the game's squad sits 1.8 m high, the cabin is 1.38
             StoresSettings.TroopFloor = 0.60f;      // their boots are 7 cm below their origin at this size, less 4 for the floor
             StoresSettings.TroopFront = 0.61f;

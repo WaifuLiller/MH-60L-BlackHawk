@@ -33,7 +33,7 @@ namespace HeliKit
 
         internal static bool Start(Aircraft craft)
         {
-            if (!HoverSettings.On || craft == null || craft.disabled || craft.radarAlt < 1f || !(craft.GetControlsFilter() is HeloControlsFilter f) || !f.HasAutoHover()) return false;
+            if (!HoverSettings.On || !HoverSettings.Works || craft == null || craft.disabled || craft.radarAlt < 1f || !(craft.GetControlsFilter() is HeloControlsFilter f) || !f.HasAutoHover()) return false;
             if (For(craft)) { if (Now.Leaving) { Now.leaving = -1f; Now.hold = null; Centre(); } return true; }
             Now = new RopeHover(craft, f); Centre(); f.SetAutoHover(true); if (f.IsAutoHoverEnabled()) return true;
             Now = null; return false;
@@ -149,7 +149,7 @@ namespace HeliKit
             return false;
         }
 
-        /// <summary>The game's own hover key: switches ours off, pressed twice at once, and with the ropes out it switches ours on instead of the game's. At a gun, where the game's does nothing, whoever flies meanwhile stops and hovers.</summary>
+        /// <summary>The game's own hover key: switches ours off, pressed twice at once, and with the ropes out it switches ours on instead of the game's. At a gun, where the game's does nothing, whoever flies meanwhile stops and hovers; with that one switched off it is the game's hover again.</summary>
         [HarmonyPatch(typeof(ControlsFilter), nameof(ControlsFilter.ToggleAutoHover)), HarmonyPrefix]
         private static bool Key(ControlsFilter __instance)
         {

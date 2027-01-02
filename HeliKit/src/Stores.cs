@@ -28,6 +28,7 @@ namespace HeliKit
         internal static DoorGunSettings.Cone Under = new DoorGunSettings.Cone(124f, -68f, 0f);      // which way from the gun an inner store lies; the half angle comes from Rooms
         internal static string[] Inner = Array.Empty<string>(), Outer = Array.Empty<string>(), Front = Array.Empty<string>(), Rear = Array.Empty<string>(), Hook = Array.Empty<string>();
         internal static float TroopScale = 1f, TroopFloor, TroopFront, TroopRear;      // the squads' size; floor and places of their origins (model space)
+        internal static bool HookOwn;                                                   // the model has a cargo hook of its own: the game's is only seen while its line is out
         internal static float HookDrop = 0.04f;                                         // the winch's line must start clear of the belly
         internal static Load[] Loads = Array.Empty<Load>();                             // the first is what a player starts with; the computer picks any that is marked for it
     }
@@ -61,7 +62,7 @@ namespace HeliKit
             int left = -1, right = -1;
             if (DoorGuns.Left != null && DoorGuns.Right != null) { left = sets.Count; Add(DoorGuns.Left, "gunL"); right = sets.Count; Add(DoorGuns.Right, "gunR"); }
             Add(Dircm.Place, "dircm"); Add(Ropes.Place, "ropes"); Add(DoorTeam.Left, "team"); Add(DoorTeam.Right, "team");
-            foreach (HardpointSet s in new[] { Ropes.Place, DoorTeam.Left, DoorTeam.Right }) StubWings.Bar(s, kinds);
+            foreach (var (s, doors) in new[] { (Ropes.Place, StubWings.Both), (DoorTeam.Left, 2), (DoorTeam.Right, 1) }) StubWings.Bar(s, kinds, i => sets[i].hardpoints[0].transform.name.EndsWith("_R"), doors);
             if (sets.Count == 0) throw new Exception("nothing to hang weapons on");
             if (sets.Count > Loadout.MAX_MOUNTS) throw new Exception($"{sets.Count} places, the game takes {Loadout.MAX_MOUNTS}");
             wm.hardpointSets = sets.ToArray();

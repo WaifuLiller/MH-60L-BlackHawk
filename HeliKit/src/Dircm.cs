@@ -23,6 +23,7 @@ namespace HeliKit
         internal static float Heat = 0f;                        // seconds of beam after which a heat-seeking missile gives up in any case; zero: no such limit. By the flares' measure alone it takes 0.5 to 3.5 s, by distance, side and sun
         internal static float Radar = 0f;                       // seconds of beam a radar guided missile takes; zero: no use against them
         internal static float Range = 5000f;                    // metres; further out than the game's own warning (5 km) it finds them by itself
+        internal static float Ahead = 4000f;                    // metres beyond that at which the heads already turn to it, so that the beam is on from the first moment; the turning takes up to 1.6 s, in which a fast missile comes 2 km
         internal static float Decoy = 30f;                      // m/s at which the false target leaves sideways
         internal static bool Log = true;
     }
@@ -83,8 +84,8 @@ namespace HeliKit
     {
         public Aircraft Craft; public string Key; public Vector3[] Heads; public string[] Views; public Transform[] Wholes, Yaws, Tips, Instead;
 
-        private sealed class Head { internal byte[] View; internal Missile On; internal bool Beaming, TooHot; internal float Wait, Heat, Yaw, Tip; internal Vector3 Way; internal bool Down; internal UnitPart Part; }
-        private sealed class Track { internal Missile M; internal string Name; internal float From, Beam, Need, Closest = float.MaxValue, Last, Broken = -1f; internal bool Lost; }
+        private sealed class Head { internal byte[] View; internal Missile On, Next; internal bool Beaming, TooHot; internal float Wait, Heat, Yaw, Tip, Steady; internal Vector3 Way; internal bool Down; internal UnitPart Part; }
+        private sealed class Track { internal Missile M; internal string Name; internal float From, Beam, Need, Closest = float.MaxValue, Last, Broken = -1f, First = -1f; internal int Head = -1, Changes; internal bool Lost; }
 
         private Head[] heads; private readonly List<Track> tracks = new List<Track>(); private readonly List<Missile> near = new List<Missile>(); private float looked; private bool fitted;
 
@@ -126,7 +127,7 @@ namespace HeliKit
             if (Craft != null && !Craft.IsServer) { Watch(Time.fixedDeltaTime); return; }
             if (Craft == null || Craft.cockpit == null || Craft.cockpit.rb == null) return;
             MissileWarning warning = Craft.GetMissileWarningSystem(); float dt = Time.fixedDeltaTime;
-            if (warning != null) { Search(warning); foreach (Missile m in near) Notice(m); }
+            if (warning != null) { Search(warning); foreach (Missile m in near) if (m != null && InRange(m)) Notice(m); }
             if (fitted && !Craft.disabled && warning != null) for (int i = 0; i < heads.Length; i++) Work(i, near, dt);
             Follow(dt);
         }
@@ -149,13 +150,14 @@ namespace HeliKit
         }
 
         private bool InRange(Missile m) => FastMath.InRange(m.transform.position, Craft.transform.position, DircmSettings.Range);
+        private bool Coming(Missile m) => FastMath.InRange(m.transform.position, Craft.transform.position, DircmSettings.Range + DircmSettings.Ahead);
 
-        /// <summary>What is in range: all the game warns of, and those it does not warn of yet if nothing stands in between. As often as the game looks, five times a second.</summary>
+        /// <summary>What is in range or soon will be: all the game warns of, and those it does not warn of yet if nothing stands in between. As often as the game looks, five times a second.</summary>
         private void Search(MissileWarning warning)
         {
             if (Time.timeSinceLevelLoad - looked < 0.2f && Time.timeSinceLevelLoad >= looked) return; looked = Time.timeSinceLevelLoad; near.Clear();
-            foreach (Missile m in warning.knownMissiles) if (m != null && InRange(m)) near.Add(m);
-            foreach (Missile m in warning.unknownMissiles) if (m != null && !near.Contains(m) && InRange(m) && m.LineOfSight(Craft.transform.position, 1000f)) near.Add(m);
+            foreach (Missile m in warning.knownMissiles) if (m != null && Coming(m)) near.Add(m);
+            foreach (Missile m in warning.unknownMissiles) if (m != null && !near.Contains(m) && Coming(m) && m.LineOfSight(Craft.transform.position, 1000f)) near.Add(m);
         }
 
         /// <summary>A missile the beam works on that is still after us and has something to follow. Radar guided ones only once they steer: before that they would take our place anew, or never open their fins.</summary>
@@ -194,20 +196,38 @@ namespace HeliKit
                     if (!Ours(m) || !InRange(m) || Taken(m) || !DircmView.Free(h.View, Local(i, m))) continue;
                     float t = Seconds(m); Track k = tracks.Find(x => x.M == m); if (t > 0.5f + (k != null ? Mathf.Max(k.Need - k.Beam, 0f) : 0f) && t < soonest) { soonest = t; h.On = m; }
                 }
-                if (h.On == null) return;
-                h.Wait = Vector3.Angle(h.Way, Local(i, h.On)) / Mathf.Max(DircmSettings.Turn, 1f) + DircmSettings.Settle;
+                if (h.On == null) { Aim(i, known, dt); return; }
+                h.Wait = Vector3.Angle(h.Way, Local(i, h.On)) / Mathf.Max(DircmSettings.Turn, 1f) + Mathf.Max(DircmSettings.Settle - h.Steady, 0f); h.Steady = 0f;
             }
             h.Way = Local(i, h.On);
             if (!h.Beaming) { h.Wait -= dt; if (h.Wait > 0f) return; h.Beaming = true; }
             h.Heat += dt; if (h.Heat > DircmSettings.Beam) { h.TooHot = true; Say($"head {i + 1} is too hot and has to cool down"); Drop(h); return; }
 
             Track track = tracks.Find(t => t.M == h.On); if (track == null) return;      // Notice has made one for every missile that is ours
-            track.Beam += dt;
+            track.Beam += dt; if (track.First < 0f) track.First = Vector3.Distance(h.On.transform.position, Craft.transform.position); if (track.Head != i) { if (track.Head >= 0) track.Changes++; track.Head = i; }
             if (h.On.seeker is IRSeeker s) { s.dazzleAmount += DircmSettings.Strength * dt / s.flareRejectionCurrent; if (s.dazzleAmount <= Limit(s) && (DircmSettings.Heat <= 0f || track.Beam < DircmSettings.Heat)) return; }
             else if (track.Beam < track.Need) return;
             float left = Vector3.Distance(h.On.transform.position, Craft.transform.position);
             track.Broken = left; Say($"{track.Name} lost its lock {left:0} m away, after {track.Beam:0.0} s of beam, the last from head {i + 1}");
             TurnAway(h.On); Drop(h);
+        }
+
+        /// <summary>
+        /// A head without work turns to what it may get next: the soonest missile no other head has or waits for, or else the one the other head works on, to take over at once when the hull comes in between.
+        /// Without this each change of head cost up to 1.6 s, and a fast radar guided missile (3 s of beam, 5 s for the 6 km) got through on it.
+        /// </summary>
+        private void Aim(int i, List<Missile> known, float dt)
+        {
+            Head h = heads[i]; Missile next = null; float best = float.MaxValue;
+            foreach (Missile m in known)
+            {
+                if (!Ours(m) || !Coming(m)) continue;
+                bool other = false; for (int j = 0; j < heads.Length; j++) if (j != i && (heads[j].On == m || j < i && heads[j].Next == m)) other = true;
+                float t = Seconds(m) + (other ? 1000f : 0f) + (DircmView.Free(h.View, Local(i, m)) ? 0f : 100f); if (t < best) { best = t; next = m; }
+            }
+            h.Next = next; if (next == null) { h.Steady = 0f; return; }
+            Vector3 to = Local(i, next); float off = Vector3.Angle(h.Way, to), step = DircmSettings.Turn * dt;
+            h.Way = Vector3.RotateTowards(h.Way, to, step * Mathf.Deg2Rad, 0f); h.Steady = off <= step ? h.Steady + dt : 0f;
         }
 
         private static void Drop(Head h) { h.On = null; h.Beaming = false; h.Wait = 0f; }
@@ -259,7 +279,7 @@ namespace HeliKit
                     Vector3 off = t.M.transform.position - Craft.transform.position, v = t.M.rb.linearVelocity - Craft.cockpit.rb.linearVelocity;
                     float when = Mathf.Clamp(-Vector3.Dot(off, v) / Mathf.Max(v.sqrMagnitude, 1f), 0f, dt); t.Last = off.magnitude; t.Closest = Mathf.Min(t.Closest, (off + v * when).magnitude); continue;
                 }
-                Say($"{t.Name} is gone. Closest {t.Closest:0} m, last seen {t.Last:0} m away. {(t.Broken >= 0f ? $"Turned away by the DIRCM at {t.Broken:0} m" : t.Lost ? "Lost its lock to flares, chaff or terrain" : "Never lost its lock")}; {t.Beam:0.0} s of beam. Helicopter {(Craft.disabled ? "lost" : "still flying")}.");
+                Say($"{t.Name} is gone. Closest {t.Closest:0} m, last seen {t.Last:0} m away. {(t.Broken >= 0f ? $"Turned away by the DIRCM at {t.Broken:0} m" : t.Lost ? "Lost its lock to flares, chaff or terrain" : "Never lost its lock")}; {t.Beam:0.0} s of beam{(t.First >= 0f ? $" from {t.First:0} m on, {t.Changes} change(s) of head" : "")}. Helicopter {(Craft.disabled ? "lost" : "still flying")}.");
                 tracks.RemoveAt(i);
             }
         }

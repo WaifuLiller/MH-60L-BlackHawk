@@ -21,7 +21,7 @@ namespace HeliKit
         /// <summary>The hand at rest: from the wrist to the finger tips, where the palm looks, and the line the fingers bend about.</summary>
         internal static readonly Vector3[] Along = { Pose.Unit(new Vector3(-0.025f, -0.045f, 0.12f)), Pose.Unit(new Vector3(0.025f, -0.065f, 0.13f)) }, Palm = { Pose.Unit(new Vector3(-1f, 0f, -0.2f)), Pose.Unit(new Vector3(0f, -0.9f, -0.43f)) }, Curl = new Vector3[2];
         private static readonly Quaternion[] handBack = new Quaternion[2], gripBack = new Quaternion[2];
-        /// <summary>A bar in the fist, in the hand's frame (E:\UH60\soldier\grip.py, the glove closed round the 44 mm rope): the place of its middle, which way it runs out at the thumb, and what the fingers bend about.</summary>
+        /// <summary>A bar in the fist, in the hand's frame (soldier\grip.py, the glove closed round the 44 mm rope): the place of its middle, which way it runs out at the thumb, and what the fingers bend about.</summary>
         private static readonly Vector3[] bar = { new Vector3(-0.0338f, -0.0087f, 0.0227f), new Vector3(0.0141f, -0.0454f, 0.0039f) }, thumb = { new Vector3(0.4952f, 0.8604f, 0.12f), new Vector3(0.8633f, 0.3182f, -0.3918f) }, hinge = { new Vector3(-0.5752f, -0.6431f, -0.5055f), new Vector3(0.9751f, 0.2195f, 0.0325f) };
         internal const float Fist = 60.9f, FistTip = 56.9f;      // degrees of the two finger joints then
 

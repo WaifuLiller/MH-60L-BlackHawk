@@ -74,7 +74,7 @@ namespace HeliKit
             s.pitch = SoundPitch > 0f ? SoundPitch : s.pitch * Rpm * Blades / before;
             Numbers(s);
             if (HubDrag > 0f && s.unitPart is AeroPart p) p.dragArea = HubDrag;
-            RotorTune tune = hub.gameObject.AddComponent<RotorTune>(); tune.Version = version;
+            RotorTune tune = hub.gameObject.AddComponent<RotorTune>(); tune.Version = version; HeadLinks.Fit(craft, s);
 
             Engines(craft); Controls(craft); MirrorHull(craft, basis);
             float middle = s.hubRadius + Length;

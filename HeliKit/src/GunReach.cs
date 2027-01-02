@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace HeliKit
 {
-    /// <summary>How far back and down a door gun may swing beside what hangs on its own side. Nothing of the engine or the game in it (UH60\tools\wingtest).</summary>
+    /// <summary>How far back and down a door gun may swing beside what hangs on its own side. Nothing of the engine or the game in it (MH60\tools\wingtest).</summary>
     internal readonly struct GunReach
     {
         /// <summary>One weapon. Inner, Outer: heading from the nose where the swing ends with it at that place. Under: half angle of the cone around StoresSettings.Under kept clear when it hangs at the inner place, 0 none.</summary>

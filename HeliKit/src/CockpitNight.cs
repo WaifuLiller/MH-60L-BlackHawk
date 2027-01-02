@@ -23,7 +23,7 @@ namespace HeliKit
             if (!Files.Has(set + "_E.x40t")) return plain;
             try
             {
-                Material m = GunGlow.Make(plain); m.name = plain.name; m.SetTexture("_EmissionMap", Model.Later(set + "_E")); m.SetTextureScale("_EmissionMap", Vector2.one); m.SetTextureOffset("_EmissionMap", Vector2.zero);
+                Material m = GunGlow.Make(plain); m.name = plain.name; m.SetTexture("_EmissionMap", Model.Worn(set + "_E")); m.SetTextureScale("_EmissionMap", Vector2.one); m.SetTextureOffset("_EmissionMap", Vector2.zero);
                 m.SetColor(emission, Color.black); glowing.Add(m); shown = -1f; UnityEngine.Object.Destroy(plain); return m;
             }
             catch (Exception e) { Heli.WarnOnce($"{Heli.Key}: {set} does not glow at night: {e.Message}"); return plain; }

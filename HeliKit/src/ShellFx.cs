@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace HeliKit
 {
     /// <summary>
-    /// How the empty cases and links leave the gun: recorded ways through the horn from a simulation (E:\UH60\brass\sim), in the gun's frame and without gravity. shells.trk: magic, version, number of cases, of links, samples, seconds
+    /// How the empty cases and links leave the gun: recorded ways through the horn from a simulation (brass\sim), in the gun's frame and without gravity. shells.trk: magic, version, number of cases, of links, samples, seconds
     /// between them; then every way: place and turn for each sample, speed and turning at the end.
     /// </summary>
     internal sealed class ShellTracks
@@ -38,8 +38,8 @@ namespace HeliKit
         }
     }
 
-    /// <summary>What happens on the ground, for cases [0] and links [1], on soil and on something hard. From the simulation E:\UH60\brass\sim\ground.py (ground.json; friction and bounce of the materials assumed there). Up, Along and Slide are set
-    /// so that the cheap bounce below gives its number of touches, way and time until they lie still (E:\UH60\brass\ground\check.py); Spin is as simulated.</summary>
+    /// <summary>What happens on the ground, for cases [0] and links [1], on soil and on something hard. From the simulation brass\sim\ground.py (ground.json; friction and bounce of the materials assumed there). Up, Along and Slide are set
+    /// so that the cheap bounce below gives its number of touches, way and time until they lie still (brass\ground\check.py); Spin is as simulated.</summary>
     internal sealed class ShellGround
     {
         internal struct On { internal float Up, Along, Spin, Slide; internal int Most; }      // share of the speed kept away from the ground, along it, of the turning; how fast it stops sliding, 1/s; touches at most
@@ -48,7 +48,7 @@ namespace HeliKit
     }
 
     /// <summary>
-    /// How far a spot beside the helicopter is from its drawn skin, wheels, legs and gun mounts, in model space: hull.sdf, made by E:\UH60\brass\code\tools\hull_field.py. The game's own coarse shapes know neither wheels nor mounts and lie up to
+    /// How far a spot beside the helicopter is from its drawn skin, wheels, legs and gun mounts, in model space: hull.sdf, made by brass\code\tools\hull_field.py. The game's own coarse shapes know neither wheels nor mounts and lie up to
     /// 15 cm inside the skin, so pieces would sink in or turn back in the air.
     /// </summary>
     internal sealed class ShellHull
@@ -90,7 +90,7 @@ namespace HeliKit
     /// <summary>A shape as read from its file, all its parts as one.</summary>
     internal struct ShellShape { internal Vector3[] Points, Normals; internal Vector4[] Tangents; internal Vector2[] Uvs; internal int[] Triangles; }
 
-    /// <summary>What all guns share: shader, pictures, shapes, the recorded ways. Knows nothing of the game, so that the test project (E:\UH60\brass\code) runs the very same code.</summary>
+    /// <summary>What all guns share: shader, pictures, shapes, the recorded ways. Knows nothing of the game, so that the test project (brass\code) runs the very same code.</summary>
     internal sealed class ShellLook
     {
         private struct Corner { internal Vector3 P, N; internal Vector4 T; internal Vector2 U; internal float Kind, Pad; }
@@ -165,7 +165,7 @@ namespace HeliKit
         private const float Gravity = 9.81f, Never = 1e9f, Fine = 1f / 240f;
         // 1/m: half the air's density x drag coefficient x mean area as it tumbles / mass: case 0.6 x 0.9 x 5.1 cm2 / 11.8 g, link 0.6 x 1.1 x 3.3 cm2 / 4.1 g. Slim: the case's moment of inertia about its axis by that across.
         private static readonly float[] drag = { 0.023f, 0.053f }; private const float Slim = 0.12f, Longest = 0.037f;
-        // The minigun itself (E:\UH60\m134\gun\README.md), in its own frame: body and barrels. The ammunition chute hangs from Feed to Sill (model space, x outwards).
+        // The minigun itself (m134\gun\README.md), in its own frame: body and barrels. The ammunition chute hangs from Feed to Sill (model space, x outwards).
         private static readonly Box gunBody = new Box(new Vector3(-0.042f, 0.010f, -0.132f), new Vector3(0.140f, 0.155f, 0.230f)), gunBarrels = new Box(new Vector3(0f, 0f, 0.38f), new Vector3(0.036f, 0.036f, 0.28f)); private static readonly Vector3 feed = new Vector3(-0.080f, -0.100f, -0.105f), sill = new Vector3(1.55f, 1.140f, 1.78f); private const float Chute = 0.045f;
 
         private enum Stage : byte { Horn, Air, Down } private enum Then : byte { Fly, Ground, Settle, Rest }

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace HeliKit
 {
     /// <summary>
-    /// Burning rounds: the streaks in flight, the light where they hit, and what bounces off, all as one draw call. Knows nothing of the game (that is Tracers), so that the test project (E:\UH60\far\tracer) runs the very
+    /// Burning rounds: the streaks in flight, the light where they hit, and what bounces off, all as one draw call. Knows nothing of the game (that is Tracers), so that the test project (far\tracer) runs the very
     /// same code. Places are the game's global ones, which its moving origin leaves alone. Whoever uses it tells it once per physics step where the rounds are; pictures are drawn one step late, between two places that are
     /// both known, so that nothing is guessed at any frame rate and a round is never seen beyond its hit. Makes no garbage while it runs.
     /// </summary>

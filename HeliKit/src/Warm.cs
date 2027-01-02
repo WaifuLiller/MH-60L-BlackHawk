@@ -13,7 +13,7 @@ namespace HeliKit
     /// </summary>
     internal static class Warm
     {
-        // All of them run without the engine in UH60\tools\ropertest: only such a class may stand here.
+        // All of them run without the engine in MH60\tools\ropertest: only such a class may stand here.
         private static readonly Type[] beside = { typeof(Pose), typeof(Turn), typeof(Figure), typeof(Stance), typeof(Roper), typeof(Cabin), typeof(Run), typeof(Kneel), typeof(March), typeof(Trail), typeof(Squad), typeof(DoorGap), typeof(Rope), typeof(RopeLine), typeof(RopeBend) };
         private static readonly Type[] here =
         {

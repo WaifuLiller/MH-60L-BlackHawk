@@ -4,7 +4,7 @@ namespace HeliKit
 {
     /// <summary>
     /// How the open ammunition chute hangs: a springy ladder of fixed length between the sill and the gun, lying over what is under it and going round behind the gun's arm. One plain curve between the ends made cusps, where
-    /// the frames cut through each other. This is bend() of UH60\blender\m134_mount.py in C#: change both (E:\UH60\m134\code\ladder compares them). Nothing of the game in it.
+    /// the frames cut through each other. This is bend() of MH60\blender\m134_mount.py in C#: change both (m134\code\ladder compares them). Nothing of the game in it.
     /// All in model space with x turned outwards, so both sides are worked out alike.
     /// </summary>
     internal static class Ladder

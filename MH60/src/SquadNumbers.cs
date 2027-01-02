@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using HeliKit;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>Who sits where in the cabin and in its doors, by loadout, and who goes down the ropes in which order. No engine in it: tools\choicetest and tools\teamtest read this very file.</summary>
     internal static class SquadNumbers
@@ -17,9 +17,9 @@ namespace UH60
             Dress.Choices.Add(Squad(new Dress.Choice { Of = squads, Least = 2, Fills = true, Shows = new[] { "troop_seats_R" }, PutsAway = new[] { "rope_stowed" }.Concat(Doors.SelectMany(d => d.men.Select(s => DoorTeamSettings.Piece + s).Append(d.belt))).ToArray() }, Middle));
             // Only one squad goes down the ropes: a second one sits in the doorways, and then both stay where they are. On foot both get out.
             SquadSettings.Of = squads; SquadSettings.Seats = Outer; SquadSettings.Second = Middle;
-            // Men sit on the sills, none to three in each door, chosen door by door: both doors open, the ropes in their bags. Not with a second squad, whose rows fill the doorways (StubWings.Full).
+            // Men sit on the sills, none to three in each door, chosen door by door: their door open, the ropes in their bags. Not with a second squad, whose rows fill the doorways (StubWings.Full).
             DoorTeamSettings.Left = "Door Team Left"; DoorTeamSettings.Right = "Door Team Right"; DoorTeamSettings.Both = "Door Team"; DoorTeamSettings.Man = 90f;      // as the game counts a man of its squads
-            DoorTeamSettings.Text = "Soldiers in the open cabin doors, up to three on each side. They slide down the Fast Ropes, or get out on foot after a landing when you fire. They take bases and rescue pilots. Not with weapons on the inner pylons or with two squads in the cabin.";
+            DoorTeamSettings.Text = "Soldiers in the open cabin doors, up to three on each side. They slide down the Fast Ropes, or get out on foot after a landing when you fire. They take bases and rescue pilots. Not beside a weapon on the inner pylon or with two squads in the cabin.";
             // Not the names of 0.25.5, which stood for both doors at once: a mission with one of those comes up with empty doors, not with half a team.
             DoorTeamSettings.Teams = new[] { ("DOORMEN1", "Door Team, 1 man", 1), ("DOORMEN2", "Door Team, 2 men", 2), ("DOORMEN3", "Door Team, 3 men", 3) };
             DoorTeamSettings.Seats = Doors.SelectMany(d => d.men.Select((m, i) => (d.men.Length, m, d.side, i, RopeNumbers.DoorRoom[m]))).ToArray();
@@ -27,7 +27,7 @@ namespace UH60
             foreach (var d in Doors)
             {
                 string[] men = d.men.Select(m => DoorTeamSettings.Piece + m).ToArray();
-                Dress.Choices.Add(new Dress.Choice { Of = new[] { (d.side > 0 ? DoorTeamSettings.Right : DoorTeamSettings.Left, "UH60L_DOORMEN" + d.men.Length) }, Group = DoorTeamSettings.Group, Opens = true, Fills = true, Room = RopeNumbers.Room(d.men), Shows = men.Append(d.belt).ToArray(), Men = men, Yields = new[] { (d.belt, d.side) } });
+                Dress.Choices.Add(new Dress.Choice { Of = new[] { (d.side > 0 ? DoorTeamSettings.Right : DoorTeamSettings.Left, "MH60L_DOORMEN" + d.men.Length) }, Group = DoorTeamSettings.Group, Opens = d.side > 0 ? CabinDoors.Right : CabinDoors.Left, Fills = true, Room = RopeNumbers.Room(d.men), Shows = men.Append(d.belt).ToArray(), Men = men, Yields = new[] { (d.belt, d.side) } });
             }
         }
 

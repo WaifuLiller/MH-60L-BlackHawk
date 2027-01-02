@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>A shape that bends: name.x40m, and name.rig with its bones, their resting places and turns, and four bones with weights for each corner (UH60\blender\gunner.py).</summary>
+    /// <summary>A shape that bends: name.x40m, and name.rig with its bones, their resting places and turns, and four bones with weights for each corner (MH60\blender\gunner.py).</summary>
     internal sealed class Rig
     {
         internal string[] Bones, Materials; internal Vector3[] At; internal Quaternion[] Turn; internal Mesh Mesh;
@@ -108,7 +108,7 @@ namespace HeliKit
         public SkinnedMeshRenderer Skin, Coarse; public Transform Barrel; public Gun Gun; public Vector3 From, Feed, Origin; public Quaternion Turn; public float Side;      // From in model space, x outwards; Feed in the gun's frame; Origin, Turn: model space seen from the mount
         private const float Tremble = 0.004f;      // m from one side to the other, in the middle
         // The belt: while the gun fires the rounds run through the frames, close by only. They hang on bones of their own (b0..), the first Before of them down the stiff piece from the box to the sill, which slide on
-        // along the chute by one round and are set back: the next one stands there by then, so nothing jumps. Made by rigged() in UH60\blender\m134_mount.py.
+        // along the chute by one round and are set back: the next one stands there by then, so nothing jumps. Made by rigged() in MH60\blender\m134_mount.py.
         private const float Pitch = 0.74f / 54f, Runs = 0.12f; private const int Before = 9;      // m from round to round; seconds to full speed and to a stop
         private Vector3[] path; private Quaternion[] pathTurn; private int count; private float slid, pace;
         private Transform[] bones; private Vector3[] points, places; private Quaternion[] turns; private float length, level; private bool moved; private Vector3 lastAt; private Quaternion lastTurn;

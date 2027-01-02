@@ -14,6 +14,8 @@ namespace HeliKit
         internal Func<float> Turn;
         /// <summary>Metres it goes in while pressed; degrees it rocks about the model's x, by which half is pressed (Spot.Page 1 or -1).</summary>
         internal Vector3 In; internal float Rock;
+        /// <summary>Metres it is pushed away from how the piece was made while Slid holds: a handle that is pulled and pushed.</summary>
+        internal Vector3 Slide; internal Func<bool> Slid;
         /// <summary>What the label says, and what a click does: 1 on, -1 back (the other mouse button, or the other half of a rocker), and whether it starts again at the end.</summary>
         internal Func<string> Says; internal Action<int, bool> Do;
         /// <summary>It lights up with CautionLight; or with Lit, in the colour Glow.</summary>

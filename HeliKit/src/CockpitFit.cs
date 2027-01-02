@@ -12,10 +12,10 @@ namespace HeliKit
     internal static class CockpitFit
     {
         // --- what moves. Turns as Unity counts them, about the model's own axes from the way the piece was made.
-        internal const int Stick = 0, Lever = 1, Pedal = 2, Engine1 = 3, Engine2 = 4, Fuel = 5;
+        internal const int Stick = 0, Lever = 1, Pedal = 2, Engine1 = 3, Engine2 = 4, Fuel = 5, Card = 6;
         /// <summary>
         /// Stick: a = degrees fore and aft, b = sideways. Lever: a = degrees up at full collective. Pedal: a = metres forward at full right yaw (less than 0 for a left pedal).
-        /// Engine: a = degrees the hanging lever swings back from FLY to OFF, b = to IDLE. Fuel: a = degrees back to OFF.
+        /// Engine: a = degrees the hanging lever swings back from FLY to OFF, b = to IDLE. Fuel: a = degrees back to OFF. Card: the magnetic compass; a = degrees it can lean.
         /// </summary>
         internal static readonly List<(string piece, int drive, float a, float b)> Moving = new List<(string, int, float, float)>();
         /// <summary>Linings that go with a sliding door: piece and door.</summary>
@@ -54,6 +54,8 @@ namespace HeliKit
         internal const uint OwnLight = 1u << 5;
         /// <summary>Panes, and the displays' black glass, which mirrors just as well while it is switched off.</summary>
         internal static bool IsGlass(Material m) => m != null && (m.shader.name == "Shader Graphs/canopy_int" || m.shader.name == "Shader Graphs/glass" || m.name.StartsWith(Heli.Key + " screen", StringComparison.Ordinal));
+        /// <summary>The same for a paint's name in the model.</summary>
+        internal static bool Mirrors(string paint) => paint.StartsWith("screen", StringComparison.Ordinal);
         internal static float DisplayLight = 1f, NightLight = 1f, MapRange = 10f;      // settings; MapRange in km
         internal static bool Live = true;
 

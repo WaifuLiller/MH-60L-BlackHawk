@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>The rope as it is drawn, with a man's boots pushing it out. Points p from the middle mid, one every link metres from the eye down. Nothing in here needs the engine: UH60\tools\ropeload tries it.</summary>
+    /// <summary>The rope as it is drawn, with a man's boots pushing it out. Points p from the middle mid, one every link metres from the eye down. Nothing in here needs the engine: MH60\tools\ropeload tries it.</summary>
     internal static class RopeBend
     {
         private const float Half = (float)Rope.Thick * 0.5f, Fist = 0.25f;      // m from the upper hand to under the lower one: down to there it runs as it did

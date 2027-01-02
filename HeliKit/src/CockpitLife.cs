@@ -57,7 +57,7 @@ namespace HeliKit
             float soft = 1f - Mathf.Exp(-14f * dt);      // a key pressed is a jump; a hand is not
             for (int k = 0; k < Moves.Length; k++)
             {
-                Transform t = Moves[k]; if (t == null) continue; float to, to2 = 0f, speed = 0f;
+                Transform t = Moves[k]; if (t == null) continue; if (Drives[k] == CockpitFit.Card) { Float(t, k, dt); continue; } float to, to2 = 0f, speed = 0f;
                 switch (Drives[k])
                 {
                     case CockpitFit.Stick: Vector2 hand = Vector2.ClampMagnitude(new Vector2(i.pitch, i.roll), 1f); to = hand.x * A[k]; to2 = -hand.y * B[k]; break;      // signs as in Cockpit.Joystick.Animate; an ellipse, as full forward and sideways together would hit the glareshield
@@ -70,6 +70,13 @@ namespace HeliKit
                 if (Mathf.Abs(now[k] - was) < 1e-5f && Mathf.Abs(now2[k] - was2) < 1e-5f) continue;
                 if (Drives[k] == CockpitFit.Pedal) t.localPosition = RestAt[k] + RestTurn[k] * new Vector3(0f, 0f, now[k]); else t.localRotation = RestTurn[k] * Quaternion.Euler(now[k], 0f, now2[k]);
             }
+        }
+
+        private CompassCard card;
+        private void Float(Transform t, int k, float dt)
+        {
+            Transform body = Craft.transform; Vector3 ahead = body.forward; card ??= new CompassCard(); Transform holder = t.parent; if (holder == null) return;
+            t.localRotation = RestTurn[k] * card.Step(Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg, Quaternion.Inverse(holder.rotation * RestTurn[k]) * Vector3.up, A[k], dt);
         }
 
         private readonly TurbineEngine[] turbines = new TurbineEngine[2]; private bool searched;

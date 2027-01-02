@@ -4,7 +4,7 @@ namespace HeliKit
 {
     /// <summary>
     /// One fast rope: a string of points, all lengths solved together, bending and its rubbing solved together, air, ground, hull and rope on rope. The same sums as rope.js of the test page
-    /// (E:\UH60\fastrope\bench), which the author flew and judged "feels right": change both, E:\UH60\fastrope\check compares them. Nothing of the game in it, so it can run beside the game's own thread.
+    /// (fastrope\bench), which the author flew and judged "feels right": change both, fastrope\check compares them. Nothing of the game in it, so it can run beside the game's own thread.
     /// Metres, seconds, kilograms; x right, y up, z ahead. Double numbers: a rope this stiff along and this light across needs them.
     /// </summary>
     internal sealed class Rope

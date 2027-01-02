@@ -1,4 +1,4 @@
-// The smoke round a gun as small moving 3D pictures (smoke_*.vol, format in E:\UH60\smoke2\out\README.md): the plume at the muzzle, what curls off hot barrels, the leak at the breech.
+// The smoke round a gun as small moving 3D pictures (smoke_*.vol, format in smoke2\out\README.md): the plume at the muzzle, what curls off hot barrels, the leak at the breech.
 // The view ray is followed through a box that may be skewed; between two pictures the smoke is moved on by its own speed, not faded over. One draw call for each.
 Shader "HeliKit/GunWisp" {
  SubShader { Tags { "Queue"="Transparent+1" "RenderType"="Transparent" "IgnoreProjector"="True" }

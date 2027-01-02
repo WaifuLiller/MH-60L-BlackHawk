@@ -184,16 +184,25 @@ namespace HeliKit
         private static readonly float[] far = { 1.5f, 3f, 5f, 7f, 9f, 12f, 16f };      // s ahead where the ground is looked at
         private static Aircraft craft; private static SeatPilot pilot; private static float climb, next, tired; private static int bad; private static bool halt, spins;      // spins: he has been told that the tail rotor is gone; tired: s the rotor has been too slow; halt: it is to begin by stopping
 
-        internal static bool Flies(Aircraft a) => craft != null && ReferenceEquals(a, craft) && !Roped(a);
+        /// <summary>He has switched it off for this helicopter and flies himself from the gun, as from the pilot's seat: nothing of ours touches stick, pedals, lever or the game's hover. Kept when he leaves the gun and comes back; a new helicopter begins with it on.</summary>
+        private static Aircraft by; internal static bool Hands(Aircraft a) => a != null && ReferenceEquals(by, a);
+        internal static bool Flies(Aircraft a) => craft != null && ReferenceEquals(a, craft) && !Hands(a) && !Roped(a);
+
+        /// <summary>The game's flight assist key, tapped at the gun. On again it begins anew from the speed and height of that moment; if he had the game's hover on, ours takes it over.</summary>
+        internal static void Switch(Aircraft a)
+        {
+            if (Hands(a)) { by = null; Start(a); } else { if (pilot != null) RopeHover.Give(a, pilot.Lever); pilot = null; halt = false; by = a; }
+            RopeHover.Say((Hands(a) ? "Gunner's autopilot off" : "Gunner's autopilot on") + (RopeHover.For(a) ? ", the rope hover goes on" : Says));
+        }
         /// <summary>The rope hover has it; afterwards ours begins anew from there.</summary>
         private static bool Roped(Aircraft a) { if (!RopeHover.For(a)) return false; pilot = null; return true; }
-        internal static string Says => craft == null || craft.radarAlt < 1f ? "" : halt || Vector3.Dot(craft.rb.linearVelocity, craft.transform.forward) < SeatPilotSettings.Slow ? ": it holds the hover" : ": it keeps course and speed";
+        internal static string Says => craft == null ? "" : Hands(craft) ? ": you fly" : craft.radarAlt < 1f ? "" : halt || Vector3.Dot(craft.rb.linearVelocity, craft.transform.forward) < SeatPilotSettings.Slow ? ": it holds the hover" : ": it keeps course and speed";
 
         internal static void Start(Aircraft a)
         {
             craft = null; pilot = null; climb = -99f; next = tired = 0f; bad = 0; halt = spins = false;
             // The game's hover does nothing while ours flies, and would brake all at once when he is back. So it is switched off here, ours hovers in its place, and begins with the lever that one had.
-            if (!RopeHover.For(a) && a.IsAutoHoverEnabled() && a.GetControlsFilter() is HeloControlsFilter f) { if (a.radarAlt >= 1f) { halt = true; RopeHover.Give(a, f.autoHover.throttleOverride); f.ToggleAutoHover(); } else f.SetAutoHover(false); }
+            if (!Hands(a) && !RopeHover.For(a) && a.IsAutoHoverEnabled() && a.GetControlsFilter() is HeloControlsFilter f) { if (a.radarAlt >= 1f) { halt = true; RopeHover.Give(a, f.autoHover.throttleOverride); f.ToggleAutoHover(); } else f.SetAutoHover(false); }
             craft = a; RopeHover.Centre();
         }
         /// <summary>The game's hover key at the gun: ours stops and hovers. False when it does not fly.</summary>
@@ -289,6 +298,10 @@ namespace HeliKit
 
         [HarmonyPatch(typeof(WeaponManager), nameof(WeaponManager.Fire)), HarmonyPrefix]
         private static bool Trigger(WeaponManager __instance) => GunSeat.Fire(__instance);
+
+        /// <summary>The flight assist key, tapped. This helicopter has no flight assist, as the one it is made from: there the key does nothing, and Aircraft.flightAssist says nothing. At the gun it switches the flying from there off and on.</summary>
+        [HarmonyPatch(typeof(Aircraft), nameof(Aircraft.TogglePitchLimiter)), HarmonyPostfix]
+        private static void Assist(Aircraft __instance) { if (GunSeat.In(__instance)) Safe(() => SeatFlight.Switch(__instance)); }
 
         /// <summary>He sits in an open window: no muffling as behind the canopy.</summary>
         [HarmonyPatch(typeof(Aircraft), nameof(Aircraft.UpdateCanopyAudioFilter)), HarmonyPrefix]

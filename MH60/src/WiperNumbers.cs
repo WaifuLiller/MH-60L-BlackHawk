@@ -1,9 +1,9 @@
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
-    /// <summary>Windscreen wipers of the right side, solved on the model's own glass by E:\\UH60\\wipers\\poses.py; the left side is the mirror image. Arm with a tie rod beside it as in photos 8207475 and 8557911, so the blade stays parallel.</summary>
+    /// <summary>Windscreen wipers of the right side, solved on the model's own glass by wipers\\poses.py; the left side is the mirror image. Arm with a tie rod beside it as in photos 8207475 and 8557911, so the blade stays parallel.</summary>
     internal static class WiperNumbers
     {
         internal static void Set()

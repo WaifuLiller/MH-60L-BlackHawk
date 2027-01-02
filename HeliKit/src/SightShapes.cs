@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HeliKit
 {
     /// <summary>
-    /// The lines of the fixed guns' and the rockets' sight on the head-up display, in milliradians about their middle, and where the rounds of a fixed gun go. Knows nothing of the game (test: UH60\tools\hudtest).
+    /// The lines of the fixed guns' and the rockets' sight on the head-up display, in milliradians about their middle, and where the rounds of a fixed gun go. Knows nothing of the game (test: MH60\tools\hudtest).
     /// Guns: the reticle of the Cobra's M76 HUD, which stood where the rounds land (MIL-S-70442: centre cross 0.7 mrad, arms from 5 to 25 with ticks at 10 and 20, a bar 2.5 to either side at each inner end).
     /// Rockets: the Apache's steering cursor, a capital I that is laid over the open cross on the target (TM 1-1520-238-10, figure 4-17; proportions measured there, the size in milliradians is ours).
     /// Broken lines: not now. Whole ones: shoot. Never a change of colour alone, and nothing flashes.

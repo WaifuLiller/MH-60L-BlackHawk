@@ -5,7 +5,7 @@ namespace HeliKit
     /// <summary>
     /// A man of the squads from his cabin seat to the sill. His way is a row of postures (stations) with a number u running along it, so that he can stop, wait and turn back anywhere; at 0 he is the seated man of the seats' file. Hips and trunk follow u;
     /// his boots stand where they were put down until a step takes them to where they ought to be; his hands hold something real of the cabin, his knees or his rifle and change from one to the next. All in the helicopter's own frame. No engine calls, nothing made anew in Step.
-    /// Places from E:\UH60\interior\seats\notes\room.md and the drawn cabin; how men come to the rope: D:\UH60rope\squad\refs\REPORT.md.
+    /// Places from interior\seats\notes\room.md and the drawn cabin; how men come to the rope: squad\refs\REPORT.md.
     /// </summary>
     internal sealed class Cabin
     {
@@ -27,7 +27,7 @@ namespace HeliKit
         internal bool Near => U > door - 0.55f;
         internal bool Settled => Mathf.Abs(U - door) < 0.05f && Mathf.Abs(v) < 0.5f && !air[0] && !air[1] && Mathf.Max(Off(0), Off(1)) < 0.05f;
 
-        private readonly Stance sat; private readonly char row; private readonly int side, rank, b; internal int Rank => rank; private readonly bool inner; private readonly float way, seed, tempo, eye;      // b: his hand and boot on the rope's side when he looks out of the door
+        private readonly Stance sat; private readonly char row; private readonly int side, rank, b; internal int Rank => rank; private readonly bool inner, cross; private readonly float way, seed, tempo, eye;      // cross: his seat is on the other side; b: his hand and boot on the rope's side when he looks out of the door
         private readonly float[,] c = new float[All, Most], m = new float[All, Most]; private readonly float[] time = new float[Most], now = new float[All]; private readonly Hold[,] holds = new Hold[2, Most]; private int n, door, up;
         private readonly float s1, s2, s3, s4, calm; private readonly bool kneels, low;
         private float v, stir, age, goal, waits, reach; private Vector2 lean, leanV, sway, swayV; private Vector3 upright = Turn.Y;
@@ -39,7 +39,7 @@ namespace HeliKit
 
         internal Cabin(string seat, int side, int rank, float way, float tempo, int seedNumber, Stance file)
         {
-            row = seat[1]; int k = seat[2] - '0'; this.side = side; this.way = way; this.tempo = tempo; sat = file; eye = -0.040f - 0.085f * side; inner = k == 2 || k == 3; b = side * way > 0f ? 1 : 0;
+            row = seat[1]; int k = seat[2] - '0'; this.side = side; this.way = way; this.tempo = tempo; sat = file; eye = -0.040f - 0.085f * side; inner = k == 2 || k == 3; cross = sat.Hip.x * side < 0f; b = side * way > 0f ? 1 : 0;
             uint r = (uint)seedNumber * 1597334677u ^ 0x5bd1e995u; if (r == 0u) r = 1u; float U1() { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return (r >> 8) / 16777216f; } float Bell() => (U1() + U1() + U1() - 1.5f) / 1.5f; U1(); U1();
             seed = 10f + 200f * U1(); s1 = Bell(); s2 = Bell(); s3 = Bell(); s4 = Bell(); calm = U1(); kneels = U1() < 0.45f; low = U1() < 0.35f;
             this.rank = rank;      // the how manieth of his squad on this side
@@ -93,11 +93,11 @@ namespace HeliKit
         private void Plan()
         {
             float o = 90f * side, fz = row == 'R' || row == 'P' ? 1f : -1f, sx = sat.Hip.x, sz = sat.Hip.z, sy = sat.Hip.y - Floor, slot = eye - way * (afoot ? Beside : 0.34f) + shift, turned = side * (90f - 20f * way) + 5f * s1;
-            Hold R(Hold a) => b == 0 ? a : Hold.Grip; int free = inner ? (calm < 0.5f ? 0 : 1) : (head0 == 0f ? 1 : -1) == side ? 1 : 0; 
+            int home = cross ? -side : side; Hold R(Hold a) => b == 0 ? a : Hold.Grip; int free = inner ? (calm < 0.5f ? 0 : 1) : (head0 == 0f ? 1 : -1) == home ? 1 : 0; 
             // One hand to the buckle, for an outer man the one away from the wall; the right hand to the pistol grip, meanwhile to the front edge of the seat, the trunk over the knees.
             float face = head0; bool middle = wide && (row == 'P' || row == 'Q'); void Seat(float t, float ahead, float rise, float l, float curl, float down, Hold r, Hold q, float back)
             {
-                Put(t, inner ? sx : sx - side * 0.3f * ahead, sy + rise, sz + fz * ahead, face, l, curl, 0f, head0, down, r, q);
+                Put(t, inner ? sx : sx - home * 0.3f * ahead, sy + rise, sz + fz * ahead, face, l, curl, 0f, head0, down, r, q);
                 for (int k = 0; k < 2; k++) { Quaternion f = sat.FootTurn[k]; Vector3 y = f * Turn.Z; Vector3 p = sat.Foot[k]; float a = Mathf.Atan2(y.x, y.z) * Mathf.Rad2Deg; a += 360f * Mathf.Floor((head0 - a) / 360f + 0.5f); Boot(k, p.x, p.z - fz * back, p.y - Figure.Sole - Floor, a, Mathf.Asin(Mathf.Max(-1f, Mathf.Min(1f, -y.y))) * Mathf.Rad2Deg, 0.18f); }
             }
             // Of the middle rows the knees touch those of the row across: they turn to the door while they get up, and never bend over that row.
@@ -112,8 +112,8 @@ namespace HeliKit
                 door = at; for (int k = 0; k < 3; k++) { Stoop(T(0.5f), d, Edge, lane, o + 5f * s1, Bent + s2, 12f, o, 20f, Hold.Grip, Hold.Grip); Boots(0.11f, 0.00f, b == 0 ? 0.12f : -0.12f, 6f); Slim(); }      // he never sits down on the sill: twice more the same
                 down = false; n = at; time[n - 1] = time[n - 2]; Slopes(); return;
             }
-            float x3 = inner ? side * 0.25f : side * 0.60f, z3 = sz + fz * (inner ? 0.27f : 0.21f); Stoop(T(0.52f), x3, inner ? Bars : Tubes, z3, head0 + (o - head0) * (inner ? 0.30f : 0.14f), Bent + s2, 12f, head0 + (o - head0) * 0.6f, Nods, Hold.Grip, Hold.Grip); Boots(0.13f, 0.02f, 0.11f + 0.02f * s4);
-            if (inner) { float z4 = (way > 0f ? -0.87f : 0.82f) + 0.04f * s4 - 0.04f * side, h4 = side * (90f - 24f * way); Stoop(T(0.65f), side * 0.16f, Bars, z4, h4, Bent + s2, 12f, o, Nods, Hold.Grip, Hold.Grip); Boots(0.15f, 0.01f, 0.14f); }
+            float x3 = home * (inner ? 0.25f : 0.60f), z3 = sz + fz * (inner ? 0.27f : 0.21f); Stoop(T(0.52f), x3, inner ? Bars : Tubes, z3, head0 + (o - head0) * (inner ? 0.30f : 0.14f), Bent + s2, 12f, head0 + (o - head0) * 0.6f, Nods, Hold.Grip, Hold.Grip); Boots(0.13f, 0.02f, 0.11f + 0.02f * s4);
+            if (inner || cross) { float z4 = (way > 0f ? -0.87f : 0.82f) + 0.04f * s4 - 0.04f * side, h4 = side * (90f - 24f * way); Stoop(T(!cross ? 0.65f : inner ? 0.85f : 1.15f), side * 0.16f, Bars, z4, h4, Bent + s2, 12f, o, Nods, Hold.Grip, Hold.Grip); Boots(0.15f, 0.01f, 0.14f); }
             // Beside the door, hands off the bar while the man before him has his there; then in it, the boots just inside the rail.
             Stoop(T(0.55f), side * (afoot ? 0.46f : 0.44f), afoot ? Tubes : 1.75f, slot - way * 0.21f, side * (90f - 17f * way), Bent + s2, 12f, o, Nods, Hold.Grip, Hold.Grip); Boots(0.125f, 0.01f, b == 0 ? 0.14f : -0.14f, 3f); c[Legs + 5, at - 1] = c[Legs + Leg + 5, at - 1] = 0.14f;
             door = at; down = kneels && !afoot; if (down) Put(T(0.6f), d, 0.44f, slot, turned, 31f, 17f, 0f, side * (90f - 42f * way), 12f, R(Hold.Bar), b == 1 ? Hold.Bar : Hold.Grip); else Stoop(T(0.6f), d, afoot ? Edge : Ropes, slot, turned, afoot ? Bent + s2 : 42f + 2f * s2, 12f, side * (90f - (afoot ? 12f : 42f) * way), afoot ? 20f : 8f, R(Hold.Bar), b == 1 ? Hold.Bar : Hold.Grip); if (down) Kneel(b, 0.20f, 0.22f); else Boots(0.14f, 0.02f, (b == 0 ? 1f : -1f) * (afoot ? 0.12f : 0.05f), 6f);
@@ -261,7 +261,7 @@ namespace HeliKit
         // --- the rifle
 
         // Muzzle down from the seat to the rope, for everybody: a stray shot goes into the floor, never into a man, the engines or the rotor. The butt goes from where it stands before his chest into his right shoulder, and he carries it steeply down before his boots,
-        // the muzzle a little to the left. No steeper than there is room over the floor and the door's rail, however low he crouches. Numbers after the photos in D:\UH60rope\squad\holds\seat_refs.md, searched against his own body and his neighbours.
+        // the muzzle a little to the left. No steeper than there is room over the floor and the door's rail, however low he crouches. Numbers after the photos in squad\holds\seat_refs.md, searched against his own body and his neighbours.
         private static readonly Vector3 butted = new Vector3(0.08f, 0.10f, 0.13f);      // the butt, in the chest's frame
         private const float Barrel = 0.753f, Steep = 74f, Aside = -7f, Freely = 36f, Rolled_ = 14f;      // m; degrees below level at most; to his right; in the door that much more to the side where no man hangs; the magazine from him to his right
         private readonly Vector3[] butt = new Vector3[2]; private readonly Quaternion[] buttTurn = new Quaternion[2]; private readonly bool[] onButt = new bool[2];      // the hand that lies on the butt while he sits, in the rifle's frame

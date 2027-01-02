@@ -6,7 +6,7 @@ namespace HeliKit
 {
     /// <summary>
     /// Draws lines, figures and pictures for the cockpit's displays: a page fills one list of corners, which goes to the graphics card as one mesh. Pixels, y downwards, angles in degrees clockwise from up.
-    /// Knows nothing of the game, so that the tests (E:\UH60\interior\unity) run the very same code. No garbage once the lists have grown to their size.
+    /// Knows nothing of the game, so that the tests (interior\unity) run the very same code. No garbage once the lists have grown to their size.
     /// </summary>
     internal sealed class Ink
     {

@@ -287,7 +287,7 @@ namespace HeliKit
         {
             k.Clip(x0, y0, x1, y1); k.Fill(x0, y0, x1, y1, C0); float per = r / f.MapRange;
             // Darkened, so that the signs stand out.
-            if (f.Map != null && f.MapSize > 0f) { k.Turned(f.Map, x, y, new Vector2(f.X / f.MapSize + 0.5f, f.Z / f.MapDeep + 0.5f), 1f / (f.MapSize * per), 1f / (f.MapDeep * per), -f.Heading, MapTint); }
+            if (f.Map != null && f.MapSize > 0f) { k.Turned(f.Map, x, y, new Vector2(f.X / f.MapSize + 0.5f, f.Z / f.MapDeep + 0.5f), 1f / (f.MapSize * per), 1f / (f.MapDeep * per), f.Heading, MapTint); }
             k.Arc(x, y, r, 0, 360, 2f, White, true); k.Arc(x, y, r * 0.5f, 0, 360, 2f, White, true);
             for (int d = 0; d < 360; d += 30) { float a = d - f.Heading, q = a * Mathf.Deg2Rad; k.Tick(x, y, r - 12, r, a, 2.5f, White); if (d % 90 == 0) k.Text(d == 0 ? "N" : d == 90 ? "E" : d == 180 ? "S" : "W", x + Mathf.Sin(q) * (r - 30), y - Mathf.Cos(q) * (r - 30), Ink.M, d == 0 ? Yellow : White, Ink.Middle); }
 
@@ -370,11 +370,11 @@ namespace HeliKit
 
         // --- the small ones. w, h: their pixels.
 
-        private static readonly Color CduBlue = C(0x0e4fc4), CduInk = C(0xe8f3ff), CduLabel = C(0x9fd0ff);
-        /// <summary>The control units on the middle console: white on blue. Left where we are and where to, right the state of things.</summary>
+        private static readonly Color CduBack = Black, CduInk = Green, CduLabel = C(0x23a04c);
+        /// <summary>The control units on the middle console: green on black (the author's wish). Left where we are and where to, right the state of things.</summary>
         internal static void Console(Ink k, Flight f, bool right, int w, int h)
         {
-            k.Fill(0, 0, w, h, CduBlue); k.Text(right ? "STATUS" : "POSITION", w * 0.5f, 26, Ink.M, CduInk, Ink.Middle); k.Num(right ? 2 : 1).Put("/2").Text(w - 10, 26, Ink.S, CduLabel, Ink.Right); k.Line(0, 48, w, 48, 2f, CduLabel);
+            k.Fill(0, 0, w, h, CduBack); k.Text(right ? "STATUS" : "POSITION", w * 0.5f, 26, Ink.M, CduInk, Ink.Middle); k.Num(right ? 2 : 1).Put("/2").Text(w - 10, 26, Ink.S, CduLabel, Ink.Right); k.Line(0, 48, w, 48, 2f, CduLabel);
             void Two(string a, float y) => k.Text(a, 12, y, Ink.S, CduLabel); const float x = 500; const float step = 54; float at = 78;
             if (!right)
             {
@@ -417,7 +417,7 @@ namespace HeliKit
 
         private const float WarnerDim = 0.14f;                              // of the light of a lit mark
         private static readonly Color WarnerArrow = C(0xe6e632), WarnerLetter = C(0xf0b040), WarnerLetterRest = new Color(WarnerLetter.r * WarnerDim, WarnerLetter.g * WarnerDim, WarnerLetter.b * WarnerDim, 1f), WarnerRest = new Color(WarnerArrow.r * WarnerDim, WarnerArrow.g * WarnerDim, WarnerArrow.b * WarnerDim, 1f);
-        /// <summary>The missile warning's control indicator, after the drawing in an Army aeroplane's manual (TM 1-1510-262-10, figure 4-12): 2 x 4 letters, a ring with an arrow in each corner, D and R. Colours and the shapes of the arrows after a picture of an AH-64D's panel the user showed; the exact shades and the dim level are our choice, and chaff is left out (we have none). Drawn for 512 x 272.</summary>
+        /// <summary>The missile warning's control indicator, after the drawing in an Army aeroplane's manual (TM 1-1510-262-10, figure 4-12): 2 x 4 letters, a ring with an arrow in each corner, D and R. Colours and the shapes of the arrows after a picture of an AH-64D's panel the author showed; the exact shades and the dim level are our choice, and chaff is left out (we have none). Drawn for 512 x 272.</summary>
         internal static void Warner(Ink k, Cmws c, int w, int h)
         {
             if (c == null || !c.Lit) return; const float x = 375, y = 133;

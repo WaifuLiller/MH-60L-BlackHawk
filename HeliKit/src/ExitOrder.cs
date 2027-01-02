@@ -1,7 +1,7 @@
 namespace HeliKit
 {
     /// <summary>
-    /// What the trigger means while the helicopter stands on its wheels and men are to get out on foot. Nothing of the game in it: UH60\tools\ordertest plays every way through it.
+    /// What the trigger means while the helicopter stands on its wheels and men are to get out on foot. Nothing of the game in it: MH60\tools\ordertest plays every way through it.
     /// The first press sends them all, the next stops them, the next sends the rest. When it no longer stands, whoever is still inside stays there; after the next landing it takes a new press.
     /// </summary>
     internal sealed class ExitOrder

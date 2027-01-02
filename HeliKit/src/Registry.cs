@@ -74,11 +74,11 @@ namespace HeliKit
 
         private static void Describe(AircraftDefinition d)
         {
-            d.name = Heli.Key; d.jsonKey = Heli.Key; d.unitName = Heli.Name; d.bogeyName = Heli.Code; d.code = Heli.Code; d.description = Heli.Description;
+            d.name = Heli.Key; d.jsonKey = Heli.Key; d.unitName = Heli.Name; d.bogeyName = d.code = Heli.Code; d.description = Heli.Description;
             // The Steam workshop files skins under this: skins for the base would not fit.
             d.WorkshopTag = "";
             d.spawnOffset = new Vector3(0f, -Heli.Fit.y, basis.spawnOffset.z);
-            d.aircraftParameters.name = Heli.Key + "_parameters"; d.aircraftParameters.aircraftName = Heli.Name;
+            d.aircraftParameters.name = Heli.Key + "_parameters"; d.aircraftParameters.aircraftName = d.unitName;
             d.aircraftParameters.rankRequired = 0;
             d.aircraftParameters.takeoffDistance = 0f;      // this is what makes the throttle a collective
             d.aircraftParameters.verticalLanding = true;

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HeliKit
 {
     /// <summary>
-    /// What a listener hears now of a gun that fired a while ago: a ring of where the gun was and whether it fired, read back at the moment whose sound arrives now. Knows nothing of the game, so that the test (E:\UH60\far\sound\test) runs
+    /// What a listener hears now of a gun that fired a while ago: a ring of where the gun was and whether it fired, read back at the moment whose sound arrives now. Knows nothing of the game, so that the test (far\sound\test) runs
     /// the very same code. Places are the game's global ones, which its moving origin leaves alone; times are game time, so slow motion slows the sound's journey too.
     /// </summary>
     internal sealed class SoundDelay
@@ -66,7 +66,7 @@ namespace HeliKit
         private static float Distance(Vector3 a, Vector3 b) { float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return Mathf.Sqrt(x * x + y * y + z * z); }
     }
 
-    /// <summary>How loud and how dull a gun's sounds are over the distance. The far one stands for 1.5 km (UH60\sound\far.py). With a middle one (UH60\sound\mid.py) the near sound goes over into that, and that into the far one; how loud it is all together stays the same.</summary>
+    /// <summary>How loud and how dull a gun's sounds are over the distance. The far one stands for 1.5 km (MH60\sound\far.py). With a middle one (MH60\sound\mid.py) the near sound goes over into that, and that into the far one; how loud it is all together stays the same.</summary>
     internal static class FarMix
     {
         internal const float From = 250f, Full = 900f, Stands = 1500f;      // near sound alone up to From, far one alone past Full

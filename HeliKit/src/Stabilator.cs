@@ -16,6 +16,18 @@ namespace HeliKit
         internal static float From, To;                     // m/s of airspeed between which it comes up
         internal static float Lever, PitchRate;             // more down per full lever, and per degree/s the nose rises; both only as far as it has come up
         internal static float Speed;                        // degrees a second
+        /// <summary>The rod that moves it, in two pieces that always point at each other: the one from its pin on the tail plane, the one from its end in the fin; each modelled along z from its own origin.</summary>
+        internal static (string Foot, string Head)? Rod;
+        private static Transform foot, head;
+
+        /// <summary>While the outside is dressed: both pieces get something of their own to turn.</summary>
+        internal static void RodRiders(Action<string, Transform> rides)
+        {
+            foot = head = null; if (!On || Rod == null) return; Model.Piece a = Model.Find(Rod.Value.Foot), b = Model.Find(Rod.Value.Head);
+            if (a == null || b == null) { Heli.Log.LogWarning($"{Heli.Key}: the model has no {Rod.Value.Foot} or {Rod.Value.Head}, the stabilator has no rod."); return; }
+            Transform Carrier(Model.Piece p) { var t = new GameObject(Heli.Key + " " + p.Name + " moves").transform; t.SetParent(Dress.HostOf(p.Part), false); t.SetPositionAndRotation(Dress.World(p.At), Quaternion.identity); rides(p.Name, t); return t; }
+            foot = Carrier(a); head = Carrier(b);
+        }
 
         internal static void Fit(Aircraft craft, AircraftDefinition basis, AircraftDefinition def, Encyclopedia e)
         {
@@ -38,6 +50,7 @@ namespace HeliKit
             }
             if (moved.Count == 0) throw new Exception("no elevators found to turn into a stabilator");
             var m = craft.gameObject.AddComponent<StabilatorMotor>(); m.Craft = craft; m.Turns = moved.ToArray(); m.Parts = parts.ToArray(); m.Rest = moved.Select(t => t.localRotation).ToArray();
+            if (foot != null) { m.Foot = foot; m.Head = head; m.Pins = moved.Select(t => t.InverseTransformPoint(foot.position)).ToArray(); foot = head = null; }
         }
 
         /// <summary>After a hot reload: the build before's motor on this helicopter becomes ours, from the angle it has.</summary>
@@ -69,6 +82,7 @@ namespace HeliKit
         internal float Angle { get; private set; }
         /// <summary>At least one half is still there.</summary>
         internal bool Whole { get { foreach (UnitPart p in Parts) if (p != null && !p.IsDetached()) return true; return Parts.Length == 0; } }
+        public Transform Foot, Head; public Vector3[] Pins;      // the rod: its end on the tail plane, its end in the fin, and where each half holds it
         private bool set; internal Action<float> Tell;
         internal void Begin(float angle) { Angle = angle; set = true; }
 
@@ -81,6 +95,16 @@ namespace HeliKit
             Angle = set ? Mathf.MoveTowards(Angle, want, Stabilator.Speed * Time.fixedDeltaTime) : want; set = true; Tell?.Invoke(Angle);
             // Trailing edge down is nose up for the surface: backwards about its own right.
             for (int i = 0; i < Turns.Length; i++) if (Turns[i] != null && Parts[i] != null && !Parts[i].IsDetached()) Turns[i].localRotation = Rest[i] * Quaternion.Euler(-Angle, 0f, 0f);
+            Rod();
+        }
+
+        private void Rod()
+        {
+            if (Foot == null || Head == null) return; int on = -1;
+            for (int i = 0; i < Turns.Length && on < 0; i++) if (Turns[i] != null && Parts[i] != null && !Parts[i].IsDetached()) on = i;
+            if (on < 0) { if (Foot.gameObject.activeSelf) Foot.gameObject.SetActive(false); return; }      // both halves gone: only its end in the fin is left
+            Foot.position = Turns[on].TransformPoint(Pins[on]); Vector3 way = Head.position - Foot.position; if (way.sqrMagnitude < 1e-6f) return;
+            Foot.rotation = Quaternion.LookRotation(way, Head.parent.right); Head.rotation = Quaternion.LookRotation(-way, Head.parent.right);
         }
     }
 }

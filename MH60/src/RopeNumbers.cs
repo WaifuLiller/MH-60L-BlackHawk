@@ -2,16 +2,16 @@ using System.Collections.Generic;
 using System.Linq;
 using HeliKit;
 
-namespace UH60
+namespace MH60
 {
-    /// <summary>The two fast ropes. The rope's feel is the test page's (E:\UH60\fastrope\bench), judged "feels right" by the author; places are measured on the model.</summary>
+    /// <summary>The two fast ropes. The rope's feel is the test page's (fastrope\bench), judged "feels right" by the author; places are measured on the model.</summary>
     internal static class RopeNumbers
     {
         /// <summary>The tube wing as boxes for the fast ropes (GunNumbers.cs): the arm over the door gun's window and down to its end, both struts in three steps each, the outer wing with its racks. The curved one never comes with ropes.</summary>
         internal static readonly double[][] Tube =
         {
             new[] { 1.14, 1.55, 1.70, 2.00, .78, 1.43 }, new[] { 1.55, 1.70, 1.50, 1.95, .74, 1.37 }, new[] { 1.70, 1.87, 1.40, 1.80, .76, 1.30 },
-            new[] { 1.20, 1.42, .82, 1.08, .82, .95 }, new[] { 1.42, 1.62, 1.00, 1.26, .82, .94 }, new[] { 1.62, 1.84, 1.18, 1.42, .82, .91 },
+            new[] { 1.20, 1.42, .82, 1.12, .82, .95 }, new[] { 1.42, 1.62, 1.00, 1.28, .82, .94 }, new[] { 1.62, 1.84, 1.18, 1.42, .82, .91 },
             new[] { 1.20, 1.42, .91, 1.14, 1.12, 1.28 }, new[] { 1.42, 1.62, 1.07, 1.30, 1.05, 1.20 }, new[] { 1.62, 1.82, 1.22, 1.42, 1.00, 1.12 },
             new[] { 1.87, 3.11, 1.18, 1.67, .34, 1.31 }
         };
@@ -25,7 +25,7 @@ namespace UH60
         internal static void Set()
         {
             RopeStore.Place = "Fast Ropes"; RopeStore.Name = "Fast Ropes (2 x 18 m)"; RopeStore.Short = "Ropes"; RopeStore.Mass = 54f;      // two ropes of 22 kg and the bar's ends
-            RopeStore.Text = "Two 18 m ropes. Below 15 m and slow, fire to hover and throw them: the soldiers slide down by themselves. Fire again to stop them or let them go on; hold it to drop the empty ropes. Not with weapons on the inner pylons or with two squads in the cabin.";
+            RopeStore.Text = "Two 18 m ropes. Below 15 m and slow, fire to hover and throw them: the soldiers slide down by themselves. Fire again to stop them or let them go on; hold it to drop the empty ropes. A weapon on an inner pylon closes the door beside it, and all go down the other rope. Not with two squads in the cabin.";
             RopeSettings.Length = 18.3; RopeSettings.Stiff = 2.6f; RopeSettings.Rub = 0.12f; RopeSettings.Memory = 0.55f; RopeSettings.Throw = 1.9f; RopeSettings.Wash = 1;
             RopeSettings.EyeX = 1.4775; RopeSettings.EyeY = 1.670; RopeSettings.EyeZ = -0.040; RopeSettings.Apart = -0.085;       // on the gate under the bar's end (tools/rope_holder.py); the left rope hangs from the tube in front of the bar, the right one from that behind it
             RopeSettings.HeapX = 0.70; RopeSettings.Floor = 0.60; RopeSettings.Hub = 3.31; RopeSettings.Radius = 8.18;
@@ -34,7 +34,7 @@ namespace UH60
                 new[] { -.1, 1.14, .22, .56, -3.6, 4.0 }, new[] { 1.03, 1.14, .40, .63, -.95, .95 },         // belly; sill
                 new[] { .95, 1.28, .60, 1.95, -2.75, -.90 }, new[] { 1.0, 1.18, .60, 1.95, .82, 1.45 },       // side behind the door, with the door slid back; in front of it
                 new[] { 1.10, 1.80, 1.0, 1.65, 1.45, 2.6 }, new[] { -.1, 1.02, 1.90, 3.0, -3, 3 },            // door gun; roof
-                new[] { 1.21, 1.50, .055, .64, .80, 1.40 }, new[] { 1.10, 1.32, .30, .95, 1.0, 2.3 },         // wheel; its strut
+                new[] { 1.21, 1.50, -.155, .64, .80, 1.53 }, new[] { 1.10, 1.32, .05, .95, 1.0, 2.3 },        // wheel, parked and hanging down; its strut
                 new[] { -.1, .5, 1.0, 2.1, -9.5, -3.4 }                                                      // tail
             };
             // The ropes can hang in bags at the rear edge of the doors, as on a photo of a 160th aircraft (refs/soar/s8676681.jpg); the numbers are the bag's own cut (interior/seats/bag/shape.py, rope_path.json).

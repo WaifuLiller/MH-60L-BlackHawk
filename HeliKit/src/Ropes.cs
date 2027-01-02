@@ -11,7 +11,7 @@ namespace HeliKit
     /// <summary>The fast ropes as an extra in the loadout menu; set before Registry.Register. The rope's own numbers are in RopeSettings.</summary>
     internal static class RopeStore
     {
-        internal static string Place, Name, Short, Text, Bar = "rope_ends", Pushed = "rope_stowed", Shut = "rope_gate", Open = "rope_gate_open";      // no Place: the helicopter has none. The files with the bar's tubes slid out, with them pushed in for flights without ropes, and with the gates the ropes hang on, shut and open
+        internal static string Place, Name, Short, Text, Bar = "rope_ends", Pushed = "rope_stowed", Shut = "rope_gate", Open = "rope_gate_open";      // no Place: the helicopter has none. The files with the bar's tubes slid out, with them pushed in for flights without ropes, and with the gates the ropes hang on, shut and open; each in halves _R and _L (tools\rope_halves.py), pushed in also whole
         internal static string Bag = "rope_bag", BagEmpty = "rope_bag_empty";      // the bags they can hang in (RopeSettings.Bag): files with _L and _R, each also _lod1
         internal static string Hung = "rope_loops", Choice = "stowage";        // hung up in loops beside the door (RopeSettings.Hang): the files of the rope, of the strap round it (_tie), of the open strap (_empty) and of the tapes that fly along (_tape_top, _tape); and the clicked choice between loops, bags and floor (SkinTable), without which they are in the bags with a full cabin and on the floor else
         internal static float Mass;                                          // kg, all of it
@@ -58,11 +58,12 @@ namespace HeliKit
                 var g = new GameObject(name) { layer = layer }; g.transform.SetParent(prefab.transform, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = paint; r.renderingLayerMask = mask; return r;
             }
             Renderer Piece(string file) { Model.Raw r = Model.Read(Files.Read(file + ".x40m"), file); return Show(file, Dress.Keep(Model.Build(r, file)), r.Names.Select(n => Dress.Paint(n)).ToArray()); }
-            Renderer bar = Piece(RopeStore.Bar), shut = Piece(RopeStore.Shut), open = Piece(RopeStore.Open); open.enabled = false;
-            var w = prefab.AddComponent<RopeWeapon>(); w.info = info; w.ammo = 1; w.Rearmable = false; w.Key = Heli.Key; w.Shut = shut; w.Open = open; w.Lying = new Renderer[2 * RopeSkin.Parts];
+            Renderer[] Halves(string file) => new[] { Piece(file + "_R"), Piece(file + "_L") };
+            Renderer[] bar = Halves(RopeStore.Bar), shut = Halves(RopeStore.Shut), open = Halves(RopeStore.Open), home = Halves(RopeStore.Pushed); foreach (Renderer r in open.Concat(home)) r.enabled = false;
+            var w = prefab.AddComponent<RopeWeapon>(); w.info = info; w.ammo = 1; w.Rearmable = false; w.Key = Heli.Key; w.Bar = bar; w.Shut = shut; w.Open = open; w.In = home; w.Lying = new Renderer[2 * RopeSkin.Parts];
             for (int i = 0; i < 2; i++) { Mesh[] lying = Lying(Heap, i == 0 ? 1 : -1); for (int k = 0; k < lying.Length; k++) w.Lying[i * RopeSkin.Parts + k] = Show("rope lying " + (i == 0 ? "right " : "left ") + k, Dress.Keep(lying[k]), Paints[k].Select(n => Dress.Paint(n)).ToArray()); }
             // Not drawn from afar.
-            Renderer[] always = w.Lying.Append(bar).Append(shut).Append(open).ToArray(), near = new Renderer[0], far = near; hangs = bagged = false;
+            Renderer[] always = w.Lying.Concat(bar).Concat(shut).Concat(open).Concat(home).ToArray(), near = new Renderer[0], far = near; hangs = bagged = false;
             if (RopeSettings.Bag != null)
             {
                 string[] sides = { "_L", "_R" }, files = sides.Select(s => RopeStore.Bag + s).Concat(sides.Select(s => RopeStore.BagEmpty + s)).ToArray(), missing = files.Where(n => !Files.Has(n + ".x40m")).ToArray();
@@ -83,7 +84,7 @@ namespace HeliKit
             // At the model's origin, so that the ropes' places are the model's.
             Place = Stores.Set(RopeStore.Place, null, false, new List<WeaponMount> { null, m }, body, Stores.Place(body, HolderName, Vector3.zero, Quaternion.identity), -1);
             // Without ropes the bar's tubes are pushed in. On the helicopter itself, for then there is no mount; the ropes put it away (RopeWeapon).
-            Transform home = Place.hardpoints[0].transform; var pushed = new GameObject(PushedName); pushed.transform.SetParent(home, false); Renderer inside = Piece(RopeStore.Pushed); inside.transform.SetParent(pushed.transform, false); Dress.ByChoice(RopeStore.Pushed, inside.transform);
+            var pushed = new GameObject(PushedName); pushed.transform.SetParent(Place.hardpoints[0].transform, false); Renderer inside = Piece(RopeStore.Pushed); inside.transform.SetParent(pushed.transform, false); Dress.ByChoice(RopeStore.Pushed, inside.transform);
             var lod2 = pushed.AddComponent<LODGroup>(); lod2.SetLODs(new[] { new LOD(0.012f, new[] { inside }) }); lod2.RecalculateBounds();
             Heli.Log.LogInfo($"{Heli.Key}: fast ropes of {Heap.Length:0.0} m coiled in {ms} ms.");
         }
@@ -162,10 +163,12 @@ namespace HeliKit
     /// <summary>Hangs in the cabin with the ropes: keeps the doors open, takes the trigger, throws and drops.</summary>
     internal sealed class RopeWeapon : Weapon, IRopes
     {
-        public string Key; public Renderer[] Lying; public Renderer Shut, Open; public Renderer[] Bags = new Renderer[0], Bare = new Renderer[0], Loops = new Renderer[0], Ties = new Renderer[0], Strap = new Renderer[0]; private GameObject pushed; private bool emptied;      // Loops, Ties: right in three steps, then left; Strap: right, left
+        public string Key; public Renderer[] Lying; public Renderer[] Bar = new Renderer[0], Shut = new Renderer[0], Open = new Renderer[0], In = new Renderer[0]; private bool swung; public Renderer[] Bags = new Renderer[0], Bare = new Renderer[0], Loops = new Renderer[0], Ties = new Renderer[0], Strap = new Renderer[0]; private GameObject pushed; private bool emptied;      // Loops, Ties: right in three steps, then left; Strap: right, left
         private enum Way { Floor, Bags, Loops }      // how they are put away
         private Way how; private SkinLook skin; private bool mine, hung; private int stamp = -1, turns = -1; private readonly bool[] open = new bool[2];      // open: the strap on that side
         private enum Now { Ready, Braking, Out, Gone }
+        private int one;      // 0: a rope in each door; 1 only in the right one, -1 only in the left: before the other hangs a weapon (StubWings.Before)
+        private bool Has(int i) => one == 0 || one > 0 == (i == 0);      // 0: right, 1: left
         // --- for the way out on foot (GetOut.cs)
         internal bool Lies => now == Now.Ready; internal bool Flying => now == Now.Out; internal bool Hanging { get { foreach (RopeFlight f in flying) if (f != null && f.Held) return true; return false; } }
         private bool aside;      // the heaps no longer lie in the doorway
@@ -186,14 +189,17 @@ namespace HeliKit
         public override void AttachToHardpoint(Aircraft aircraft, Hardpoint hardpoint, WeaponMount weaponMount)
         {
             base.AttachToHardpoint(aircraft, hardpoint, weaponMount); craft = aircraft; look = craft.GetComponent<ChoiceLook>(); skin = craft.GetComponent<SkinLook>();
-            // The ropes hang from outside the door, so it cannot be shut with them.
-            doors = aircraft.GetComponent<HeliBody>(); if (doors != null) { doors.OpenAtOnce(this); doors.Roped = this; }
+            // A rope hangs from outside its door, so that one cannot be shut with it.
+            doors = aircraft.GetComponent<HeliBody>(); Sides(); if (doors != null) { doors.OpenAtOnce(this, one == 0 ? CabinDoors.Both : one > 0 ? CabinDoors.Right : CabinDoors.Left); doors.Roped = this; }
             Transform t = hardpoint.transform != null ? hardpoint.transform.Find(Ropes.PushedName) : null; if (t != null) { pushed = t.gameObject; pushed.SetActive(false); }
             craft.weaponManager.OnWeaponsLoaded += Loaded;
         }
 
+        /// <summary>Which doors have a rope: StubWings has looked at the whole loadout before anything of it was hung up.</summary>
+        private void Sides() { if (craft.TryGetComponent(out StubWings w)) one = w.Before(1) ? -1 : w.Before(-1) ? 1 : 0; }
+
         /// <summary>The whole loadout hangs now, so it is known how much room the cabin leaves. ChoiceLook, on the helicopter itself, has heard it before this.</summary>
-        private void Loaded() { if (now != Now.Ready) { Show(); return; } Choose(); Relay(); Show(); }
+        private void Loaded() { Sides(); if (now != Now.Ready) { Show(); return; } Choose(); Relay(); Show(); }
 
         /// <summary>How they are put away: as clicked, and as it is possible here. Only for ropes that lie ready; those that are out keep it until there are new ones.</summary>
         private void Choose()
@@ -208,14 +214,16 @@ namespace HeliKit
         /// <summary>What is seen of them. The loops are a shape of their own, with the eye and the splice of the lying rope above them; they give way to the ropes in the air like the heap on the floor, and the strap stays closed until its loops fall.</summary>
         private void Show()
         {
-            bool loops = how == Way.Loops, bags = how == Way.Bags; for (int i = 0; i < Lying.Length; i++) On(Lying[i], shown && (!loops || i % RopeSkin.Parts == 1)); for (int i = 0; i < Loops.Length; i++) { On(Loops[i], loops && shown); On(Ties[i], loops && !open[i / 3]); } for (int i = 0; i < Strap.Length; i++) On(Strap[i], loops && open[i]);
-            foreach (Renderer r in Bags) On(r, bags && !emptied); foreach (Renderer r in Bare) On(r, bags && emptied);
+            Ends(); bool loops = how == Way.Loops, bags = how == Way.Bags; for (int i = 0; i < Lying.Length; i++) On(Lying[i], shown && Has(i / RopeSkin.Parts) && (!loops || i % RopeSkin.Parts == 1)); for (int i = 0; i < Loops.Length; i++) { On(Loops[i], loops && shown && Has(i / 3)); On(Ties[i], loops && !open[i / 3] && Has(i / 3)); } for (int i = 0; i < Strap.Length; i++) On(Strap[i], loops && open[i] && Has(i));
+            for (int i = 0; i < Bags.Length; i++) { On(Bags[i], bags && !emptied && Has(1 - i % 2)); On(Bare[i], bags && emptied && Has(1 - i % 2)); }      // left, right, and the same from afar
         }
         private static void On(Renderer r, bool on) { if (r != null) r.enabled = on; }
         private RopeHeap From(int i) => how == Way.Loops ? !Ropes.Hangs ? lies[i] : Ropes.Hung(i == 0 ? 1 : -1) : how == Way.Bags ? Ropes.Packed(i == 0 ? 1 : -1) : Ropes.Heap;      // 0: right
 
         /// <summary>The gates the eyes hang on: letting go is letting them swing down.</summary>
-        private void Gate(bool shut) { if (Shut != null) Shut.enabled = shut; if (Open != null) Open.enabled = !shut; }
+        private void Gate(bool shut) { swung = !shut; Ends(); }
+        /// <summary>The bar's tubes stand out over the doors that have a rope; over the other one the tube is pushed in, as it is without ropes.</summary>
+        private void Ends() { for (int i = 0; i < Bar.Length; i++) { bool has = Has(i); On(Bar[i], has); On(In[i], !has); On(Shut[i], has && !swung); On(Open[i], has && swung); } }
 
         private bool Mine => craft != null && !craft.disabled && craft.LocalSim && GameManager.IsLocalAircraft(craft) && GameManager.gameState != GameState.Multiplayer;
 
@@ -226,7 +234,7 @@ namespace HeliKit
             if (now == Now.Ready)
             {
                 // On the ground they just fall out of the door.
-                if (!HoverSettings.On || craft.radarAlt < 1f) { Throw(); return; }
+                if (!HoverSettings.On || !HoverSettings.Works || craft.radarAlt < 1f) { Throw(); return; }
                 string no = RopeHover.Against(craft); if (no != null) { Say(no); return; }
                 if (RopeHover.Start(craft)) { now = Now.Braking; since = 0f; Say("Rope hover: ropes when steady"); } else Throw();
             }
@@ -247,7 +255,7 @@ namespace HeliKit
         /// <summary>While the ropes are out. Every way to let them go with men about leads through RopeOrder, which does so only with nobody on them; what is left is the loss of the helicopter.</summary>
         private void Send()
         {
-            RopeOrder.Door r = Door(1), l = Door(-1); bool wetR = Wet(0), wetL = Wet(1); bool gone = order.Step(Time.deltaTime, trigger.Held, team.Steady && !(wetR && wetL), r, l, out bool goR, out bool goL); string say = order.Said(); if (say != null) { Say(say); Note(say); }
+            team.Ways(one); RopeOrder.Door r = Door(1), l = Door(-1); bool wetR = Wet(0), wetL = Wet(1); bool gone = order.Step(Time.deltaTime, trigger.Held, team.Steady && !((wetR || flying[0] == null) && (wetL || flying[1] == null)), r, l, out bool goR, out bool goL); string say = order.Said(); if (say != null) { Say(say); Note(say); }
             if (gone) { Drop((team.Aboard == 0 ? "All men down, ropes dropped" : "Ropes dropped") + (RopeHover.For(craft) && !RopeHover.Now.Leaving && !GunSeat.In(craft) ? ", hover off" : "")); return; }
             // The heaps on the floor are gone and the ropes out of the way before anybody in the cabin gets up; each side for itself.
             if (!order.Up) team.Sit(); else for (int i = 0; i < 2; i++) if (flying[i] != null && flying[i].Out) team.Up(i == 0 ? 1 : -1);
@@ -280,14 +288,15 @@ namespace HeliKit
             Rigidbody body = hardpoint.part.rb != null ? hardpoint.part.rb : craft.rb;
             RotorShaft rotor = FindObjectsByType<RotorShaft>(FindObjectsSortMode.None).FirstOrDefault(r => r.aircraft == craft && r.TryGetComponent(out RotorTune _));
             double[][] men = look != null && look.Room.Length > 0 ? look.Room : look == null || look.Full ? RopeSettings.Full : Array.Empty<double[]>();      // nobody is in an empty cabin's way
-            if (team == null) team = RopeTeam.Roped(craft, look, space); if (team != null) men = team.Room(men); order = team != null && team.Aboard > 0 && craft.radarAlt > Lowest ? new RopeOrder() : null; stuck = told = asks = 0f;
+            if (team == null) team = RopeTeam.Roped(craft, look, space); if (team != null) { team.Ways(one); men = team.Room(men); } order = team != null && team.Aboard > 0 && craft.radarAlt > Lowest ? new RopeOrder() : null; stuck = told = asks = 0f;
             RopeHands[] by = RopeHands.Two(new System.Random());
             for (int i = 0; i < 2; i++)
             {
+                if (!Has(i)) { flying.Add(null); continue; }
                 // A root object of the scene: the game takes those along when it moves its world.
                 var g = new GameObject(Key + " fast rope") { layer = Lying[0].gameObject.layer }; var f = g.AddComponent<RopeFlight>(); flying.Add(f); f.Begin(craft, body, space, rotor, From(i), i == 0 ? 1 : -1, Lying.Skip(i * RopeSkin.Parts).Take(RopeSkin.Parts).ToArray(), men, by[i]);
             }
-            Tell(); Say(RopeHover.For(craft) ? "Ropes out: stick moves the spot" : "Ropes out");
+            string what = one == 0 ? "Ropes out" : one > 0 ? "Right rope out" : "Left rope out"; Tell(); Say(RopeHover.For(craft) ? what + ": stick moves the spot" : what);
         }
 
         private void Drop(string text)

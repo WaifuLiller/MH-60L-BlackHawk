@@ -3,9 +3,10 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>Numbers of the rope hover. Chosen by flying it in UH60\tools\hoversim (the game's flight code offline).</summary>
+    /// <summary>Numbers of the rope hover. Chosen by flying it in MH60\tools\hoversim (the game's flight code offline).</summary>
     internal static class HoverSettings
     {
+        internal static bool Works = true;      // false where our hook into the game's hover failed: then the game's own would run in our place, and nothing would throw the ropes or let go
         internal static bool On = true;
         internal static float Slow = 1.9f;          // m/s2 it brakes with
         internal static float Ease = 0.9f;          // 1/s: how gently the speed it means to have comes to its end

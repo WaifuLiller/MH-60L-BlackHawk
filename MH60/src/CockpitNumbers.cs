@@ -1,9 +1,9 @@
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
-    /// <summary>What moves, shows and shines in the UH-60's cockpit. After BodyNumbers.Set: it adds to its lists. Places in model space, as notes\seats.md, shell.md and panel_screens.md of the interior have them.</summary>
+    /// <summary>What moves, shows and shines in the MH-60's cockpit. After BodyNumbers.Set: it adds to its lists. Places in model space, as notes\seats.md, shell.md and panel_screens.md of the interior have them.</summary>
     internal static class CockpitNumbers
     {
         internal static void Set()
@@ -18,6 +18,8 @@ namespace UH60
             m.Add(("lever_engine_1", CockpitFit.Engine1, 70f, 40f)); m.Add(("lever_engine_2", CockpitFit.Engine2, 70f, 40f));
             m.Add(("lever_fuel_1", CockpitFit.Fuel, 35f, 0f)); m.Add(("lever_fuel_2", CockpitFit.Fuel, 35f, 0f));
 
+            m.Add(("compass_card", CockpitFit.Card, 18f, 0f));      // the magnetic compass on the centre post: tools\cut_compass.py
+
             // Linings go with their doors; those of the cockpit doors are in SkinNumbers.
             var l = CockpitFit.Linings; l.Clear(); l.Add(("sliding_in_L", "sliding_door_L")); l.Add(("sliding_in_R", "sliding_door_R"));
 
@@ -29,9 +31,9 @@ namespace UH60
             CockpitFit.SightScreen = "screen_4"; CockpitFit.SightSize = 0.2f;      // the pilot's inboard one; 0.2: the base's screen, 0.74 wide, just fits in
             Dress.Looks["screen"] = new Dress.Look { Colour = new Color(0.012f, 0.013f, 0.016f), Metal = 0f, Smooth = 0.9f };      // switched off
 
-            // As in the real one (TM 1-1520-237-10: small lamps under the glareshield, floods in the overhead console, utility lamps by the seats), placed and aimed by a simulation on this cockpit (D:\UH60light\notes\sim.md): panel,
+            // As in the real one (TM 1-1520-237-10: small lamps under the glareshield, floods in the overhead console, utility lamps by the seats), placed and aimed by a simulation on this cockpit (notes\sim.md): panel,
             // console and overhead get about the same, little falls where the glareshield would be in the way, and four reach the cockpit, as many as some players' settings allow. NVIS Green A, as near as a screen comes: (0.05, 1, 0.35) linear.
-            // How strong: the simulation set against a picture from the game (D:\UH60light\work\level.py), so that the black panels come out at about 20 of 255 and the writing stays well above. The game's own cockpit lamp (Cricket) has 0.3 too.
+            // How strong: the simulation set against a picture from the game (work\level.py), so that the black panels come out at about 20 of 255 and the writing stays well above. The game's own cockpit lamp (Cricket) has 0.3 too.
             var a = CockpitFit.Lamps; a.Clear(); var c = new Color(0.248f, 1f, 0.627f); const float bright = 15f;
             foreach (float s in new[] { 1f, -1f }) a.Add(new CockpitFit.Lamp("cockpit_R", new Vector3(0.30f * s, 1.536f, 3.341f), c, 0.95f, 0.0222f * bright, new Vector3(0.92f * s, -0.39f, 0.044f), 13f, 67f));      // under the glareshield's lip, outwards along the panel
             a.Add(new CockpitFit.Lamp("cockpit_R", new Vector3(0f, 1.902f, 2.577f), c, 1.60f, 0.0456f * bright, new Vector3(0f, -0.92f, 0.39f), 70f, 104f));      // overhead flood: console and the middle of the panel

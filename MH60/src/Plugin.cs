@@ -8,15 +8,15 @@ using HarmonyLib;
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
-    /// <summary>Adds the MH-60L Black Hawk as its own helicopter: a copy of the SAH-46 Chicane with the Black Hawk's shape, weights, rotors and guns. Shown as MH-60L since 0.13.1; the keys, the settings' section and the files keep the old name, or saved loadouts and settings would be lost.</summary>
+    /// <summary>Adds the MH-60L Black Hawk as its own helicopter: a copy of the SAH-46 Chicane with the Black Hawk's shape, weights, rotors and guns. Up to 1.2.9 its keys, settings and files went by another name: OldName.</summary>
     [BepInPlugin(Id, "MH-60L", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        private const string Id = "local.uh60", Version = "1.0.1";
+        private const string Id = "local.mh60", Version = "1.0.2";
         private Harmony harmony; private bool quitting; private float nextCheck; private int failed;
-        private ConfigEntry<KeyboardShortcut> doorKey; private ConfigEntry<bool> sideslip;
+        private ConfigEntry<KeyboardShortcut> doorKey; private ConfigEntry<bool> sideslip, fastStart;
         private ConfigEntry<bool> doors, pilotDoors, log, flight, gunners, clicks; private ConfigEntry<string> parts; private ConfigEntry<float> leverUp, looseGun, sightLight;
 
         private void Awake()
@@ -32,7 +32,9 @@ namespace UH60
         private void Begin()
         {
             Heli.Log = Logger;
-            Heli.Key = "UH60L"; Files.Mark = "UH60PACK"; Heli.Name = "MH-60L Black Hawk"; Heli.Code = "MH-60L"; Heli.BaseKey = "AttackHelo1"; Heli.PrefabHash = 0x55483630;
+            Heli.Key = "MH60L"; Files.Mark = "MH60PACK"; Heli.Name = "MH-60L Black Hawk"; Heli.Code = "MH-60L";
+            Heli.BaseKey = "AttackHelo1"; Heli.PrefabHash = 0x4D483630;
+            OldName.Key = "UH60L"; OldName.Id = "local.uh60"; OldName.Heading = "UH-60L"; OldName.NewHeading = "MH-60L"; OldName.Settings(Config);
             Heli.Description = "The Black Hawk of the US Army's special operations aviators. Door miniguns, room for infantry, fast ropes, missile jammers, and wings for rockets and missiles. Hold Switch View for the gunner's seat. In multiplayer only where the host allows it, and without ropes and soldiers.";
 
             CraftSettings();
@@ -41,20 +43,29 @@ namespace UH60
 
             Online.Version = Version; Online.Wanted = together.Value; Online.Begin();
             harmony = new Harmony(Id);
-            harmony.PatchAll(typeof(Patches)); harmony.PatchAll(typeof(HeadPatch)); harmony.PatchAll(typeof(GearPatch)); harmony.PatchAll(typeof(RotorPatch)); harmony.PatchAll(typeof(LiftSpawn)); harmony.PatchAll(typeof(HungLooks)); harmony.PatchAll(typeof(RoundStart)); harmony.PatchAll(typeof(OwnRounds)); harmony.PatchAll(typeof(BlastOnce)); harmony.PatchAll(typeof(HurtPatch)); harmony.PatchAll(typeof(FuelBurn)); harmony.PatchAll(typeof(HoverPatch)); harmony.PatchAll(typeof(TeamPatch)); harmony.PatchAll(typeof(ExitPatch)); harmony.PatchAll(typeof(GroundPatch)); harmony.PatchAll(typeof(SeatPatch)); harmony.PatchAll(typeof(SightPatch)); harmony.PatchAll(typeof(WingPatch)); harmony.PatchAll(typeof(SkinPatch)); harmony.PatchAll(typeof(LiveryPatch)); harmony.PatchAll(typeof(OnlinePatch));
+            foreach (Type t in new[] { typeof(Patches), typeof(HeadPatch), typeof(GearPatch), typeof(ColdStart), typeof(RotorPatch), typeof(LiftSpawn), typeof(HungLooks), typeof(GunLog), typeof(RoundStart), typeof(OwnRounds), typeof(NoWayBack), typeof(BlastOnce), typeof(HurtPatch), typeof(FuelBurn), typeof(HoverPatch), typeof(TeamPatch), typeof(ExitPatch), typeof(GroundPatch), typeof(SeatPatch), typeof(SightPatch), typeof(WingPatch), typeof(SkinPatch), typeof(LiveryPatch), typeof(OnlinePatch), typeof(OldMissions) }) Hook(t);
             if (Encyclopedia.Lookup != null && Encyclopedia.Lookup.Count > 0) { Registry.Register(Encyclopedia.i); if (Registry.Registered) Rotor.AdoptAll(); }
             Logger.LogInfo($"MH-60L {Version} loaded.");
+        }
+
+        /// <summary>Each by itself: where another mod has spoiled one of the game's methods, only what hangs on that one is missing, not all that comes after it.</summary>
+        private void Hook(Type t)
+        {
+            try { harmony.PatchAll(t); }
+            catch (Exception ex) { Logger.LogError($"MH-60L: {t.Name} could not be set up, most likely because of another mod; the rest goes on: {ex}"); if (t == typeof(HoverPatch)) HoverSettings.Works = false; }
         }
 
         private ConfigEntry<string> wipers; private ConfigEntry<bool> together;
         private ConfigEntry<bool> displays; private ConfigEntry<float> radarClear, radarRange; private ConfigEntry<float> displayLight, nightLight, lampLight, mapRange, voice; private ConfigEntry<bool> voiceAll, autoFlares; private ConfigEntry<float>[] brights; private ConfigEntry<float> warnerLight; private ConfigEntry<string>[] pages;
         private void CraftSettings()
         {
-            doors = Config.Bind("UH-60L", "Doors open", true, Menu.Row(Menu.Craft, "The cabin's sliding doors stand open. Changes at once, on all helicopters of this kind. Yours can also be clicked in the aircraft menu; what you did last counts."));
-            doorKey = Config.Bind("UH-60L", "Cabin doors key", KeyboardShortcut.Empty, Menu.Row(Menu.Keys, "Opens and shuts your cabin doors in flight. None as it comes; the CABIN DOORS switch on the console between the pilots does the same. They stay open while ropes or men are in them."));
-            CabinDoors.Key = () => doorKey.Value.MainKey != KeyCode.None && Input.GetKeyDown(doorKey.Value.MainKey) && doorKey.Value.Modifiers.All(Input.GetKey); ClickNumbers.DoorsOpen = () => CabinDoors.Open; ClickNumbers.DoorsHeld = () => CabinDoors.Held; ClickNumbers.Doors = CabinDoors.Toggle;
-            sideslip = Config.Bind("UH-60L", "Sideslip", true, Menu.Row(Menu.Craft, "On: as on the real one, it drifts to one side with level wings: to the right in the hover, a little to the left when fast. Off: with level wings it goes straight. Only the helicopter you fly. Changes at once."));
-            pilotDoors = Config.Bind("UH-60L", "Pilot doors off", false, Menu.Row(Menu.Craft, "Takes the two cockpit doors off, as crews do in warm places. Changes at once, on all helicopters of this kind. Yours can also be clicked in the aircraft menu; what you did last counts."));
+            doors = Config.Bind("MH-60L", "Doors open", true, Menu.Row(Menu.Craft, "The cabin's sliding doors stand open. Changes at once, on all helicopters of this kind. Yours can also be clicked one by one in the aircraft menu; what you did last counts."));
+            doorKey = Config.Bind("MH-60L", "Cabin doors key", KeyboardShortcut.Empty, Menu.Row(Menu.Keys, "Opens and shuts both cabin doors in flight. None as it comes. For one door alone use the two CABIN DOORS switches on the console between the pilots. A door stays open while ropes or men are in it."));
+            CabinDoors.Key = () => doorKey.Value.MainKey != KeyCode.None && Input.GetKeyDown(doorKey.Value.MainKey) && doorKey.Value.Modifiers.All(Input.GetKey); ClickNumbers.DoorsOpen = () => CabinDoors.Open; ClickNumbers.DoorsHeld = () => CabinDoors.Held; ClickNumbers.Door = CabinDoors.Turn;
+            ClickNumbers.BrakeOff = () => OwnTail() is Castor c && c.Pushed; ClickNumbers.BrakeTurn = () => { if (OwnTail() is Castor c) c.Pushed = !c.Pushed; };
+            sideslip = Config.Bind("MH-60L", "Sideslip", true, Menu.Row(Menu.Craft, "On: as on the real one, it drifts to one side with level wings: to the right in the hover, a little to the left when fast. Off: with level wings it goes straight. Only the helicopter you fly. Changes at once."));
+            fastStart = Config.Bind("MH-60L", "Fast start-up", false, Menu.Row(Menu.Craft, "On: the rotor is up to speed some 18 seconds after the engines start. Off: it takes its time and gets there as the start-up sound ends, after some 32 seconds. Helicopters flown by players; the computer's always start fast. Changes at once."));
+            pilotDoors = Config.Bind("MH-60L", "Pilot doors off", false, Menu.Row(Menu.Craft, "Takes the two cockpit doors off, as crews do in warm places. Changes at once, on all helicopters of this kind. Yours can also be clicked in the aircraft menu; what you did last counts."));
             autoFlares = Config.Bind("Cockpit", "Automatic flares", true, Menu.Row(Menu.Craft, "While a heat-seeking missile is after you, one flare a second, left and right in turn, in the air with the power on (R on the missile warning panel). Off: only by hand. The ARM switch on the console's flare panel does the same."));
             voice = Config.Bind("Cockpit", "Warning voice", 0.6f, Menu.Row(Menu.Craft, "How loud the voice calls missiles, radars and lasers. 0: silent. The AUDIO knob on the missile warning panel turns it too. The game's own sliders for missile and radar warnings count too.", new AcceptableValueRange<float>(0f, 1f)));
             voiceAll = Config.Bind("Cockpit", "Voice calls radars and lasers", true, Menu.Row(Menu.Craft, "Off: the voice calls missiles only."));
@@ -71,13 +82,13 @@ namespace UH60
             clickPad = Config.Bind("Cockpit", "Controller click button", PadInput.RightStick, Menu.Row(Menu.Keys, "A button on a controller, stick or throttle that clicks as well. As it comes: the right stick pressed in, on any gamepad. Choose: press the one you want instead; the D-pad and triggers can be used too. While you point at a control it does nothing else in the game. Choose it on the ground: the game hears the press as well.", name: "Cockpit click button, controller", draw: e => Choose(e, false)));
             clickStick = Config.Bind("Cockpit", "Controller dot stick", "", Menu.Row(Menu.Keys, "A small stick, hat or D-pad that moves the dot, also without a head tracker. Take one that does nothing else in the game: it keeps doing that too.", name: "Cockpit dot stick, controller", draw: e => Choose(e, true)));
             clickSpeed = Config.Bind("Cockpit", "Dot speed", 1f, Menu.Row(Menu.Clicking, "How far the mouse or the stick moves the dot.", new AcceptableValueRange<float>(0.2f, 4f)));
-            seatKey = Config.Bind("UH-60L", "Gunner seat key", "", Menu.Row(Menu.Keys, "Press once to go to the door gun, again to go back. Choose: press a key, a mouse button or a button on a controller. None: hold Switch View instead. With a key chosen here, holding Switch View opens the game's camera menu again. Take one that does nothing else in the game.", name: "Gunner's seat key", draw: ChooseKey));
-            looseGun = Config.Bind("UH-60L", "Loose gun", 1f, Menu.Row(Menu.Seat, "In the gunner's seat (hold Switch View to go there and back, or press your own key if you chose one): how far the gun hangs behind your eyes, trembles while it fires, and how much the view moves with the helmet. 0: the gun is fixed to the view. Changes at once.", new AcceptableValueRange<float>(0f, 2f)));
+            seatKey = Config.Bind("MH-60L", "Gunner seat key", "", Menu.Row(Menu.Keys, "Press once to go to the door gun, again to go back. Choose: press a key, a mouse button or a button on a controller. None: hold Switch View instead. With a key chosen here, holding Switch View opens the game's camera menu again. Take one that does nothing else in the game.", name: "Gunner's seat key", draw: ChooseKey));
+            looseGun = Config.Bind("MH-60L", "Loose gun", 1f, Menu.Row(Menu.Seat, "In the gunner's seat (hold Switch View to go there and back, or press your own key if you chose one): how far the gun hangs behind your eyes, trembles while it fires, and how much the view moves with the helmet. 0: the gun is fixed to the view. Changes at once.", new AcceptableValueRange<float>(0f, 2f)));
             together = Config.Bind("Multiplayer", "Black Hawk in games you host (experimental)", false, Menu.Row(Menu.Online, "EXPERIMENTAL, expect faults. On: in multiplayer games you host, everyone can fly the MH-60L. Everyone who joins needs this mod in the same version; others are told so and cannot join. Joining somebody else needs no setting: if the host has it on, you have it too. Fast ropes, soldiers and door men stay single player. Counts from the next game you open.", name: "Host with the Black Hawk (experimental)"));
             debug = Menu.Button(Config);
             displays = Config.Bind("Cockpit", "Live displays", true, Menu.Row(Menu.DebugCockpit, "The displays show the flight. Off: the game's own target screen on the pilot's inner display. Changes at once, like all in this group."));
             nightLight = Config.Bind("Cockpit", "Night lighting", 1f, Menu.Row(Menu.DebugCockpit, "Lit writing and the small lamps after dark. 0: none.", new AcceptableValueRange<float>(0f, 4f)));
-            wipers = Config.Bind("UH-60L", "Windscreen wipers", "Auto", Menu.Row(Menu.DebugCockpit, "Auto: they run while rain lands on the glass, faster in heavy rain (needs the Better Weather mod). Auto-Low and Auto-High: they start and park by themselves too, but always at that speed. Changes at once; switched off they finish the stroke and park.", new AcceptableValueList<string>("Auto", "Auto-Low", "Auto-High", "Off", "Low", "High")));
+            wipers = Config.Bind("MH-60L", "Windscreen wipers", "Auto-Low", Menu.Row(Menu.DebugCockpit, "Auto: they run while rain lands on the glass, faster in heavy rain (needs the Better Weather mod). Auto-Low and Auto-High: they start and park by themselves too, but always at that speed. Changes at once; switched off they finish the stroke and park.", new AcceptableValueList<string>("Auto", "Auto-Low", "Auto-High", "Off", "Low", "High")));
             string[] first = { "PFD", "WEAPONS", "EICAS", "VIDEO", "PFD" }, where = { "outer left", "inner left", "middle", "inner right", "outer right" }; pages = first.Select((p, i) => Config.Bind("Cockpit", $"Display {i + 1}", p, Menu.Row(Menu.DebugCockpit, $"The {where[i]} display. VIDEO has the game's target camera or radar and a small map, RADAR the ground ahead from the nose radar; the pilot sits on the right.", new AcceptableValueList<string>(Pages.Names)))).ToArray();
             brights = pages.Select((p, i) => Config.Bind("Cockpit", $"Display {i + 1} brightness", 1f, Menu.Row(Menu.DebugCockpit, "This display alone; its knob and the tall switches at its lower corners turn it.", new AcceptableValueRange<float>(0.2f, 3f)))).ToArray();
             warnerLight = Config.Bind("Cockpit", "Missile warning brightness", 1f, Menu.Row(Menu.DebugCockpit, "The missile warning panel alone; its LAMP knob turns it.", new AcceptableValueRange<float>(0.2f, 3f)));
@@ -85,8 +96,8 @@ namespace UH60
             radarRange = Config.Bind("Cockpit", "Radar range", 5f, Menu.Row(Menu.DebugCockpit, "Nautical miles the nose radar's view from above reaches. On the RADAR page the RNG box changes it too.", new AcceptableValueList<float>(TerrainRadar.Ranges)));
             clickLoud = Config.Bind("Cockpit", "Click loudness", 1f, Menu.Row(Menu.DebugCockpit, "Of keys and engine levers. 0: silent.", new AcceptableValueRange<float>(0f, 1f)));
             clickLean = Config.Bind("Cockpit", "Lean to the overhead knobs", true, Menu.Row(Menu.DebugCockpit, "Without a head tracker: looking at the wiper and panel light knobs for a moment ducks your head a little, so that you see them from below. Looking down at the console leans you over to it."));
-            sightLight = Config.Bind("UH-60L", "Gun sight light", 1f, Menu.Row(Menu.DebugCockpit, "How bright the red ring and dot in the door guns' sight are, times the normal. They are seen only through its window, from behind the gun, and dim by themselves at night. 0: off. Changes at once.", new AcceptableValueRange<float>(0f, 3f)));
-            lastAuto = Config.Bind("Cockpit", "Wiper knob auto", "Auto", Menu.Row(null, "Which kind of auto the wiper knob goes back to; set by itself to the last one used.", new AcceptableValueList<string>("Auto", "Auto-Low", "Auto-High"))); ClickNumbers.Auto = lastAuto.Value;
+            sightLight = Config.Bind("MH-60L", "Gun sight light", 1f, Menu.Row(Menu.DebugCockpit, "How bright the red ring and dot in the door guns' sight are, times the normal. They are seen only through its window, from behind the gun, and dim by themselves at night. 0: off. Changes at once.", new AcceptableValueRange<float>(0f, 3f)));
+            lastAuto = Config.Bind("Cockpit", "Wiper knob auto", "Auto-Low", Menu.Row(null, "Which kind of auto the wiper knob goes back to; set by itself to the last one used.", new AcceptableValueList<string>("Auto", "Auto-Low", "Auto-High"))); ClickNumbers.Auto = lastAuto.Value;
             ClickNumbers.SetRadarClear = v => radarClear.Value = v; ClickNumbers.SetRadarRange = v => radarRange.Value = v; ClickNumbers.Metric = () => PlayerSettings.unitSystem == PlayerSettings.UnitSystem.Metric;
             ClickNumbers.Wiper = () => wipers.Value; ClickNumbers.SetWiper = v => wipers.Value = v; ClickNumbers.Panel = () => nightLight.Value; ClickNumbers.SetPanel = v => nightLight.Value = v; ClickNumbers.Screen = i => brights[i].Value; ClickNumbers.SetScreen = (i, v) => brights[i].Value = v;
             ClickNumbers.Voice = () => voice.Value; ClickNumbers.SetVoice = v => voice.Value = v; ClickNumbers.WarnerLight = () => warnerLight.Value; ClickNumbers.SetWarnerLight = v => warnerLight.Value = v; ClickNumbers.Armed = () => autoFlares.Value; ClickNumbers.SetArmed = v => autoFlares.Value = v; ClickNumbers.MayRipple = () => CockpitLife.Rippable;
@@ -128,7 +139,7 @@ namespace UH60
 
         /// <summary>For Better Flares, which finds this by its name, no arguments and what it returns: our own flares' smoke, gzipped. Called once beside the game, so nothing of Unity here. Null when the file is not in this build; without Better Flares nobody asks and nothing is read.</summary>
         public static System.IO.Stream BetterFlaresData() => Files.Has(FlareFile) ? new System.IO.MemoryStream(Files.Read(FlareFile), false) : null;
-        private const string FlareFile = "ribbon_uh60.gz";
+        private const string FlareFile = "ribbon_mh60.gz";
 
         private const string Rope = "Fast ropes", Live = "Flight tuning, live", Later = "Flight tuning, after a restart";
         private readonly List<Action> tuned = new List<Action>(); private readonly List<ConfigEntry<float>> numbers = new List<ConfigEntry<float>>();
@@ -181,12 +192,12 @@ namespace UH60
             Number(Later, "Pedal force", Tail.Pedal, v => Tail.Pedal = v, "N the tail rotor adds at full pedal. Read only when the helicopter is added to the game: restart.");
             Switch(Later, "Tail rotor turns the other way", Tail.SpinBack, v => Tail.SpinBack = v, "Only looks. Read only when the helicopter is added to the game: restart.");
 
-            clicks = Config.Bind("UH-60L", "Click parts in the menu", true, Menu.Row(Menu.DebugOther, "In the aircraft menu, point at a part of the helicopter and click to change it: probe, hoist, aerials, doors, door guns and more. Only your own helicopter changes."));
-            gunners = Config.Bind("UH-60L", "Gunners", true, Menu.Row(Menu.DebugOther, "Figures on the gunner seats. Needs a restart."));
-            leverUp = Config.Bind("UH-60L", "Gear lever up at", 8f, Menu.Row(Menu.DebugOther, "The wheels are fixed, but the game shows its sights only with the gear lever up. Height (m) at which it goes up by itself; it comes down again when landing, and the gear key does nothing in this helicopter. 0: only by hand, with the gear key.", new AcceptableValueRange<float>(0f, 50f)));
-            log = Config.Bind("UH-60L", "Log weights and wheels", true, Menu.Row(Menu.DebugOther, "Writes all parts, weights and wheel loads to the log when you get in."));
-            flight = Config.Bind("UH-60L", "Log flight", true, Menu.Row(Menu.DebugOther, "Writes lever, rotor speed, power, speed and weight to the log every 5 s, also while you fly an unchanged SAH-46 Chicane."));
-            parts = Config.Bind("UH-60L", "Clicked parts", "", Menu.Row(null, "What you have changed that way, for example hoist=off; probe=off. Empty: all as it comes."));
+            clicks = Config.Bind("MH-60L", "Click parts in the menu", true, Menu.Row(Menu.DebugOther, "In the aircraft menu, point at a part of the helicopter and click to change it: probe, hoist, aerials, doors, door guns and more. Only your own helicopter changes."));
+            gunners = Config.Bind("MH-60L", "Gunners", true, Menu.Row(Menu.DebugOther, "Figures on the gunner seats. Needs a restart."));
+            leverUp = Config.Bind("MH-60L", "Gear lever up at", 8f, Menu.Row(Menu.DebugOther, "The wheels are fixed, but the game shows its sights only with the gear lever up. Height (m) at which it goes up by itself; it comes down again when landing, and the gear key does nothing in this helicopter. 0: only by hand, with the gear key.", new AcceptableValueRange<float>(0f, 50f)));
+            log = Config.Bind("MH-60L", "Log weights and wheels", true, Menu.Row(Menu.DebugOther, "Writes all parts, weights and wheel loads to the log when you get in."));
+            flight = Config.Bind("MH-60L", "Log flight", true, Menu.Row(Menu.DebugOther, "Writes lever, rotor speed, power, speed and weight to the log every 5 s, also while you fly an unchanged SAH-46 Chicane."));
+            parts = Config.Bind("MH-60L", "Clicked parts", "", Menu.Row(null, "What you have changed that way, for example hoist=off; probe=off. Empty: all as it comes."));
 
             // The settings file keeps every number it once had, so a new build's better ones would never arrive. Those left alone follow the new build, those changed by hand stay.
             string now = string.Join("; ", numbers.Select(n => (n.Definition.Section == Rope ? "Rope " : "") + n.Definition.Key + ":" + ((float)n.DefaultValue).ToString("R", CultureInfo.InvariantCulture)));
@@ -210,17 +221,18 @@ namespace UH60
             if (e.ChangedSetting == debug) return;
             if (e.ChangedSetting == seatKey) { SeatKey.Now = SeatKey.Read(seatKey.Value); return; }
             if (e.ChangedSetting == parts) { if (parts.Value != SkinTable.Write()) SkinTable.Read(parts.Value); return; }
-            if (e.ChangedSetting == doors && SkinTable.Drop("cabin_doors") || e.ChangedSetting == pilotDoors && SkinTable.Drop("pilot_doors")) parts.Value = SkinTable.Write();
+            if (e.ChangedSetting == doors && SkinTable.Drop(CabinDoors.Choice(CabinDoors.Left)) | SkinTable.Drop(CabinDoors.Choice(CabinDoors.Right)) || e.ChangedSetting == pilotDoors && SkinTable.Drop("pilot_doors")) parts.Value = SkinTable.Write();
             if (e.ChangedSetting == wipers) Wipe(); else if (e.ChangedSetting.Definition.Section == "Cockpit") ApplyCockpit(); else Apply();
         }
         private void Wipe()
         {
             Wipers.Wanted = (Wipers.Mode)Mathf.Max(0, Array.IndexOf(new[] { "Auto", "Off", "Low", "High", "Auto-Low", "Auto-High" }, wipers.Value)); if (wipers.Value.StartsWith("Auto")) lastAuto.Value = wipers.Value; ClickNumbers.Auto = lastAuto.Value;
         }
+        private static Castor OwnTail() => GameManager.GetLocalAircraft(out Aircraft a) && a != null ? Castor.Of(a) : null;
         private ConfigEntry<string> lastAuto; private string padRead;
         private void Apply()
         {
-            if (together != null) Online.Wanted = together.Value; Dress.DoorsOpen = doors.Value; Rotor.Slips = sideslip.Value; SkinMode.On = clicks.Value; Dress.Gunners = gunners.Value; Dress.LeverUp = leverUp.Value; GunSeat.Loose = looseGun.Value; SeatKey.Now = SeatKey.Read(seatKey.Value); SightDot.Bright = sightLight.Value; Dress.LeverDown = Mathf.Min(5f, leverUp.Value * 0.6f); Dress.LogSpawn = log.Value; FlightLog.On = flight.Value;
+            if (together != null) Online.Wanted = together.Value; Dress.DoorsOpen = doors.Value; Rotor.Slips = sideslip.Value; RotorStart.Fast = fastStart.Value; SkinMode.On = clicks.Value; Dress.Gunners = gunners.Value; Dress.LeverUp = leverUp.Value; GunSeat.Loose = looseGun.Value; SeatKey.Now = SeatKey.Read(seatKey.Value); SightDot.Bright = sightLight.Value; Dress.LeverDown = Mathf.Min(5f, leverUp.Value * 0.6f); Dress.LogSpawn = log.Value; FlightLog.On = flight.Value;
             Wipe(); ApplyCockpit(); foreach (Action a in tuned) a();
             SkinTable.Tell(); Rotor.Retune();
         }
@@ -231,9 +243,10 @@ namespace UH60
         private void Update()
         {
             if (harmony == null) return;
-            FlightLog.Tick(); Warm.Step(); Liveries.Step(); Online.Step();
+            FlightLog.Tick(); Warm.Step(); GunLog.Step(); Model.Follow(); Liveries.Step(); Online.Step();
             if (failed >= 3 || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 2f;
+            if (OldName.Beside) OldName.Retire();
             if (Registry.Registered) { Rotor.AdoptAll(); OtherSquads.Tick(Id); }
             if (Encyclopedia.Lookup == null || Encyclopedia.Lookup.Count == 0 || Registry.Registered) return;
             Registry.Register(Encyclopedia.i); failed = Registry.Registered ? 0 : failed + 1;

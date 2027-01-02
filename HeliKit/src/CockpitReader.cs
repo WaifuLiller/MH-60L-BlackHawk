@@ -67,7 +67,7 @@ namespace HeliKit
         private void Slow(Flight f, Transform t, GlobalPosition at, float time)
         {
             bool metric = PlayerSettings.unitSystem == PlayerSettings.UnitSystem.Metric; f.PerSpeed = metric ? 3.6f : 1.94384f; f.PerHeight = metric ? 1f : 3.28084f; f.PerFar = metric ? 0.001f : 1f / 1852f; f.SpeedUnit = metric ? "KM/H" : "KT"; f.HeightUnit = metric ? "M" : "FT"; f.FarUnit = metric ? "KM" : "NM";
-            f.Clock = time - started; f.Assist = craft.flightAssist; f.Hover = craft.IsAutoHoverEnabled(); f.Stabilator = stabilator != null ? stabilator.Angle : 0f; f.HasStabilator = stabilator != null && stabilator.Whole; f.WheelsDown = craft.gearDeployed;
+            f.Clock = time - started; f.Assist = craft.flightAssist || craft.GetControlsFilter() is ControlsFilter c && !c.HasFlightAssist(); f.Hover = craft.IsAutoHoverEnabled(); f.Stabilator = stabilator != null ? stabilator.Angle : 0f; f.HasStabilator = stabilator != null && stabilator.Whole; f.WheelsDown = craft.gearDeployed;
             LevelInfo level = NetworkSceneSingleton<LevelInfo>.i; if (level != null) { f.Hours = level.timeOfDay; Ambient = level.GetAmbientLight(); }
 
             f.FuelTotal = f.FuelCapacity = 0f; List<FuelTank> tanks = craft.GetFuelTanks(); f.Tanks = Mathf.Min(tanks.Count, f.Fuel.Length);
@@ -130,8 +130,10 @@ namespace HeliKit
             if (craft.partDamageTracker != null && craft.partDamageTracker.GetDetachedRatio() > 0f) f.Say(Flight.Caution, "PARTS LOST"); if (!f.Assist) f.Say(Flight.Caution, "SAS OFF");
             for (int i = 0; i < f.MeasureCount; i++) if (f.Measures[i].Full > 0 && f.Measures[i].Ammo == 0) { f.Say(Flight.Caution, "FLARES OUT"); break; }
             if (!flies) for (int i = 0; i < 2; i++) if (f.Engine[i] == Flight.Off) f.Say(Flight.Advice, i == 0 ? "ENGINE 1 OFF" : "ENGINE 2 OFF"); for (int i = 0; i < 2; i++) if (f.Engine[i] == Flight.Starting) f.Say(Flight.Advice, i == 0 ? "ENG 1 START" : "ENG 2 START");
-            if (f.Hover) f.Say(Flight.Advice, "HOVER HOLD"); if (Dress.Sliding.Count > 0) f.Say(Flight.Advice, body == null || body.Open || body.Held ? "DOORS OPEN" : "DOORS SHUT"); if (f.Safe && f.StationCount > 0) f.Say(Flight.Advice, "GUNS SAFE"); if (run == 2) f.Say(Flight.Advice, "ENGINES RUN");
+            if (f.Hover) f.Say(Flight.Advice, "HOVER HOLD"); if (Dress.Sliding.Count > 0) f.Say(Flight.Advice, DoorWords[body != null ? body.OpenDoors : CabinDoors.Both]); if (f.Safe && f.StationCount > 0) f.Say(Flight.Advice, "GUNS SAFE"); if (run == 2) f.Say(Flight.Advice, "ENGINES RUN");
         }
+
+        private static readonly string[] DoorWords = { "DOORS SHUT", "R DOOR OPEN", "L DOOR OPEN", "DOORS OPEN" };
 
         /// <summary>Once a second: what the game's own map knows.</summary>
         private void Rare(Flight f, GlobalPosition at)

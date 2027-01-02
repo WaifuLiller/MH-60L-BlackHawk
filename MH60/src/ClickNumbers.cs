@@ -2,7 +2,7 @@ using System;
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>What can be clicked in the cockpit. After CockpitNumbers.Set. Places in model space, as blender\interior\m_panel.py and m_overhead.py have them.</summary>
     internal static class ClickNumbers
@@ -30,7 +30,7 @@ namespace UH60
             // The knobs at the end of the two engine levers; they hang from the roof and swing. The game has one ignition for both engines.
             s.Add(new ClickPick.Spot { Rides = "lever_engine_1", At = new Vector3(-0.024f, 1.908f, 3.057f), Ball = true, Half = new Vector2(0.020f, 0f), Act = Click.Engines });
             s.Add(new ClickPick.Spot { Rides = "lever_engine_2", At = new Vector3(0.024f, 1.908f, 3.057f), Ball = true, Half = new Vector2(0.020f, 0f), Act = Click.Engines });
-            Controls(up, outward); Warner(outward); Cabin();
+            Controls(up, outward); Warner(outward); Cabin(); Brake();
             // The nose radar's two boxes, on whichever display shows its page.
             Click.Controls.Add(new ClickControl { Says = () => "RADAR RANGE: " + Far(), Do = (w, r) => SetRadarRange(ClickSteps.Next(TerrainRadar.Ranges, TerrainRadar.RangeMiles, w, r)) }); Click.Controls.Add(new ClickControl { Says = () => "CLEARANCE: " + High(), Do = (w, r) => SetRadarClear(ClickSteps.Next(TerrainRadar.Clears, TerrainRadar.ClearFeet, w, r)) });
             for (int d = 0; d < Displays.Length; d++) for (int b = 0; b < 2; b++)
@@ -48,7 +48,7 @@ namespace UH60
         /// <summary>The settings they turn; from the plugin.</summary>
         internal static Func<string> Wiper; internal static Action<string> SetWiper; internal static Func<float> Panel; internal static Action<float> SetPanel; internal static Func<int, float> Screen; internal static Action<int, float> SetScreen;
         internal static readonly float[] PanelSteps = { 0f, 0.35f, 0.7f, 1f, 1.4f, 1.8f }, ScreenSteps = { 0.3f, 0.5f, 0.75f, 1f, 1.4f, 2f };      // times the normal; past 1.8 the writing would bloom in the dark (CockpitNight.Legend)
-        private static readonly string[] wipers = { "Auto", "Off", "Low", "High" }; private static readonly float[] marks = { -112f, 0f, 68f, 112f }; internal static string Auto = "Auto";      // OFF parks the blades too, so PARK is left out; AUTO is a mark of ours. Auto: the player's own kind of it, kept in the settings
+        private static readonly string[] wipers = { "Auto", "Off", "Low", "High" }; private static readonly float[] marks = { -112f, 0f, 68f, 112f }; internal static string Auto = "Auto-Low";      // OFF parks the blades too, so PARK is left out; AUTO is a mark of ours. Auto: the player's own kind of it, kept in the settings
 
         internal static int WiperAt(string now) => now.StartsWith("Auto") ? 0 : Mathf.Max(0, Array.IndexOf(wipers, now));
         internal static string WiperNext(string now, int way, bool round) { if (now.StartsWith("Auto")) Auto = now; int i = WiperAt(now) + way; i = i < 0 ? 0 : i >= wipers.Length ? round ? 0 : wipers.Length - 1 : i; return i == 0 ? Auto : wipers[i]; }
@@ -79,7 +79,7 @@ namespace UH60
         // The missile warning: three knobs on its indicator, and ARM and RIPPLE on the console's flare panel. Cut free by tools\cut_cmws.py. The indicator's voice and light are settings, as is ARM: automatic flares.
         internal static Func<float> Voice, WarnerLight; internal static Action<float> SetVoice, SetWarnerLight; internal static Func<bool> Armed; internal static Action<bool> SetArmed; /// <summary>In the air, with power and flares left: else RIPPLE does nothing.</summary>
         internal static Func<bool> MayRipple = () => true;
-        internal static readonly float[] VoiceSteps = { 0f, 0.15f, 0.3f, 0.45f, 0.6f, 0.8f, 1f }; private const float LidOpen = -100f, Throw = 28f;
+        internal static readonly float[] VoiceSteps = { 0f, 0.15f, 0.3f, 0.45f, 0.6f, 0.8f, 1f }; private const float LidOpen = 100f, Throw = 28f;
         private static void Warner(Vector3 outward)
         {
             Vector3 mid = new Vector3(0.335f, 1.238f, 3.3215f), high = new Vector3(0f, Mathf.Sqrt(0.75f), 0.5f); Vector3 on(float x, float y, float z) => mid + Vector3.right * (x / 1000f) + high * (y / 1000f) + outward * (z / 1000f);
@@ -93,9 +93,25 @@ namespace UH60
             Add(new ClickControl { Piece = "guard_ripple", Axis = Vector3.right, Turn = () => WarnerPanel.Open ? LidOpen : 0f, Says = () => WarnerPanel.Open ? "RIPPLE: CLOSE GUARD" : "RIPPLE: OPEN GUARD", Do = (w, r) => WarnerPanel.Lid() }, new ClickPick.Spot { At = at(-43f, -9f, 21f), Ball = true, Half = new Vector2(0.0120f, 0f) });
             Add(new ClickControl { Piece = "switch_ripple", Axis = Vector3.right, Turn = () => WarnerPanel.Ripple ? Throw : 0f, Says = () => WarnerPanel.Ripple ? "RIPPLE: STOP" : MayRipple() ? "RIPPLE: ALL FLARES" : "RIPPLE: IN FLIGHT, WITH FLARES", Do = (w, r) => WarnerPanel.Ripple = !WarnerPanel.Ripple && MayRipple() }, new ClickPick.Spot { At = at(-43f, -9f, 10f), Ball = true, Half = new Vector2(0.0085f, 0f), If = () => WarnerPanel.Open });
         }
-        // The cabin doors: two of the console's toggles made way for it (tools\cut_doors.py).
-        internal static Func<bool> DoorsOpen = () => true, DoorsHeld = () => false; internal static Action Doors;
-        private static void Cabin() => Add(new ClickControl { Piece = "switch_doors", Axis = Vector3.right, Turn = () => DoorsOpen() ? Throw : 0f, Says = () => "CABIN DOORS: " + (DoorsHeld() ? "IN USE, STAY OPEN" : DoorsOpen() ? "OPEN" : "SHUT"), Do = (w, r) => Doors?.Invoke() }, new ClickPick.Spot { At = new Vector3(-0.0025f, 1.12019f, 2.84861f), Ball = true, Half = new Vector2(0.0110f, 0f) });
+        // The cabin doors: a switch each, where two of the console's toggles were (tools\cut_doors.py).
+        internal static Func<int> DoorsOpen = () => 3, DoorsHeld = () => 0; internal static Action<int> Door;      // 1 right, 2 left
+        private static readonly string[] DoorWays = { "SHUT", "OPEN", "IN USE" };
+        private static string Way(int side) => DoorWays[(DoorsHeld() & side) != 0 ? 2 : (DoorsOpen() & side) != 0 ? 1 : 0];
+        private static void Cabin()
+        {
+            foreach (int s in new[] { 2, 1 })
+            {
+                int side = s; string door = side == 2 ? "LEFT DOOR: " : "RIGHT DOOR: ";
+                Add(new ClickControl { Piece = side == 2 ? "switch_door_L" : "switch_door_R", Axis = Vector3.right, Turn = () => (DoorsOpen() & side) != 0 ? Throw : 0f, Says = () => door + Way(side), Do = (w, r) => Door?.Invoke(side) }, new ClickPick.Spot { At = new Vector3(side == 2 ? -0.0170f : 0.0120f, 1.12019f, 2.84861f), Ball = true, Half = new Vector2(0.0100f, 0f) });
+            }
+        }
+        // The parking brake's handle (tools\cut_brake.py): pulled as made, a click pushes it in.
+        internal static Func<bool> BrakeOff = () => false; internal static Action BrakeTurn;
+        private static void Brake()
+        {
+            Vector3 away = new Vector3(0f, 0.99766f, -0.06834f), foot = new Vector3(-0.0325f, 1.09562f, 2.79717f);
+            Add(new ClickControl { Piece = "handle_brake", Slide = away * -0.025f, Slid = () => BrakeOff(), Says = () => BrakeOff() ? "PARKING BRAKE: OFF" : "PARKING BRAKE: AUTOMATIC", Do = (w, r) => BrakeTurn?.Invoke() }, new ClickPick.Spot { At = foot + away * 0.0745f, Y = new Vector3(0f, 0.06834f, 0.99766f), Half = new Vector2(0.048f, 0.0105f) });
+        }
         private static void Add(ClickControl c, ClickPick.Spot s) { s.Rides = c.Piece; s.Act = Click.Use; s.Which = Click.Controls.Count; Click.Controls.Add(c); CockpitFit.Riding.Add(c.Piece); ClickPick.Spots.Add(s); }
     }
 }

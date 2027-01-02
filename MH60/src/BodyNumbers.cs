@@ -1,10 +1,10 @@
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>
-    /// Weights, places and wheels of the UH-60L, in model space (m; x right, y up, z forward, the ground under the rotor = 0). UH60\tools\check_parts.py reads this file: after a change, run it.
+    /// Weights, places and wheels of the MH-60L, in model space (m; x right, y up, z forward, the ground under the rotor = 0). MH60\tools\check_parts.py reads this file: after a change, run it.
     /// </summary>
     internal static class BodyNumbers
     {
@@ -52,8 +52,8 @@ namespace UH60
             Dress.TankAlong = -2.03f;
             Dress.Fuel["root"] = 500f; Dress.Fuel["weaponbay_L"] = 300f; Dress.Fuel["weaponbay_R"] = 300f;
 
-            Dress.Tank = (50f, 0.08f, 50f, 1000f, 10f, 300f, 0.8f);      // one 30 mm shell in the cabin wall, where the tanks are, burned it down two times in three (Chicane 1 in 15); now 1 in 8: D:\UH60dmg2\hits
-            // Fires come out where the skin opens, not in the cabin: the rear roof over the tank bay, and its sides (measured in D:\UH60dmg2\fire).
+            Dress.Tank = (50f, 0.08f, 50f, 1000f, 10f, 300f, 0.8f);      // one 30 mm shell in the cabin wall, where the tanks are, burned it down two times in three (Chicane 1 in 15); now 1 in 8: hits
+            // Fires come out where the skin opens, not in the cabin: the rear roof over the tank bay, and its sides (measured in fire).
             Dress.Burns.Clear(); Dress.Burns["root"] = (V(0f, 2.95f, -1.30f), V(0f, 0.35f, -1.35f));
             foreach (var (side, x) in new[] { ("_L", -1f), ("_R", 1f) }) Dress.Burns["weaponbay" + side] = (V(1.45f * x, 1.55f, -1.40f), V(1.30f * x, 0.55f, -1.40f));
             Dress.OpenEngine = (V(1.23f, 3.07f, -2.00f), V(0.40f, 0.75f, -0.55f));
@@ -64,7 +64,7 @@ namespace UH60
             Dress.Wheels.Add(new Dress.WheelNumbers
             {
                 Mark = "wheel_T", Turns = new[] { "tail_wheel" }, Arm = "tail_gear_arm", Radius = 0.19f, Travel = 0.42f, Loaded = 0.10f, Breaks = 0.40f, Spring = 122000f, Damper = 16000f, Mass = 20f,
-                Castors = true, Lock = 70f, SteerSpeed = 10f, Align = 5f
+                Castors = true, Fork = "tail_fork", Trail = 0.284f      // swivels all the way round, the pedals do not reach it; measured on our arm's upright pivot
             });
 
             // For what the model has no marker for.
@@ -74,22 +74,23 @@ namespace UH60
             Dress.PelvisUp = 0.085f;                    // the hip point of the figures against the seats' own
             Dress.ScreenAt = V(0.55f, 1.24f, 3.41f); Dress.ScreenSize = 0.6f;      // on the pilot's side of the panel
             Dress.DownwashThrust = 80000f;              // 6.4 t hover at 0.8 of it
-            Dress.KeepJammer = false;                   // the UH-60L carries none against radar
+            Dress.KeepJammer = false;                   // the MH-60L carries none against radar
 
             Dress.Looks.Clear();
             // The skin and all that is worth it have pictures (blender\paint.py); these are for the small things, and for a build without the pictures.
             // One picture for the whole aircraft, as the game has it: the three big ones in quarters, the small ones in the last quarter. The rotor blades keep their own: they are seen through when they turn.
-            Liveries.Plain = "Night Stalkers black"; Liveries.Own.Clear(); Liveries.Own.Add(("Army green", "livery_green", 0.25f)); Liveries.Places.Clear(); foreach (var (set, x, y, size) in new[] { ("hull_front", 0f, 0.5f, 0.5f), ("hull_rear", 0.5f, 0.5f, 0.5f), ("upper", 0f, 0f, 0.5f), ("soar", 0.5f, 0.25f, 0.25f), ("wings", 0.75f, 0.25f, 0.25f), ("gear", 0.5f, 0f, 0.25f), ("rotor_head", 0.75f, 0f, 0.25f) }) Liveries.Places.Add(new Liveries.Place { Set = set, X = x, Y = y, Size = size });
+            Liveries.Plain = "Night Stalkers Black"; Liveries.Own.Clear(); Liveries.Own.Add(("Army Green", "livery_green", 0.25f, null)); Liveries.Own.Add(("Air Force Gray", "livery_gray", 0.4f, null)); foreach (var (name, files, gloss, side) in new[] { ("BDF Forest", "livery_bdf_forest", 0.25f, "Boscali"), ("BDF Drab", "livery_bdf_drab", 0.25f, "Boscali"), ("BDF Navy", "livery_bdf_navy", 0.35f, "Boscali"), ("BDF Gray", "livery_bdf_gray", 0.35f, "Boscali"), ("PALA Desert Stripe", "livery_pala_stripe", 0.2f, "Primeva"), ("PALA Desert", "livery_pala_desert", 0.2f, "Primeva"), ("PALA Navy", "livery_pala_navy", 0.35f, "Primeva"), ("PALA Black", "livery_pala_black", 0.4f, "Primeva") }) Liveries.Own.Add((name, files, gloss, side)); Liveries.Places.Clear(); foreach (var (set, x, y, size) in new[] { ("hull_front", 0f, 0.5f, 0.5f), ("hull_rear", 0.5f, 0.5f, 0.5f), ("upper", 0f, 0f, 0.5f), ("soar", 0.5f, 0.25f, 0.25f), ("wings", 0.75f, 0.25f, 0.25f), ("gear", 0.5f, 0f, 0.25f), ("rotor_head", 0.75f, 0f, 0.25f) }) Liveries.Places.Add(new Liveries.Place { Set = set, X = x, Y = y, Size = size });
             Look("body", 0.114f, 0.113f, 0.110f, 0f, 0.40f); foreach (string skin in new[] { "hull_front", "hull_rear", "upper", "rotor_head", "blades", "gear", "soar", "wings", "gunner" }) { Dress.Looks[skin] = Dress.Looks["body"]; Dress.Pictured.Add(skin); }
             // The minigun. m134_hot: only the barrel tubes, painted as part of m134; they get red after long fire (GunMotion), m134_hot_E says where.
             Look("m134", 0.050f, 0.051f, 0.055f, 0.35f, 0.42f); Look("m134_mount", 0.075f, 0.075f, 0.076f, 0.30f, 0.35f); Look("m134_hot", 0.060f, 0.060f, 0.066f, 0.70f, 0.45f);
             Look("m134_sight", 0.050f, 0.051f, 0.055f, 0.1f, 0.42f); foreach (string gun in new[] { "m134", "m134_sight", "m134_mount", "m134_hot" }) Dress.Pictured.Add(gun); Dress.Shares["m134_hot"] = "m134";
-            Look("dark", 0.13f, 0.13f, 0.135f, 0.6f, 0.4f); Look("bare", 0.62f, 0.62f, 0.61f, 1f, 0.68f); Look("brass", 0.62f, 0.50f, 0.28f, 1f, 0.55f); Look("rope", 0.22f, 0.235f, 0.175f, 0f, 0.10f); Dress.Pictured.Add("rope");
+            Look("dark", 0.13f, 0.13f, 0.135f, 0.6f, 0.4f); Look("bare", 0.62f, 0.62f, 0.61f, 1f, 0.68f); Look("brass", 0.62f, 0.50f, 0.28f, 1f, 0.55f); Look("rope", 0.22f, 0.235f, 0.175f, 0f, 0.10f); Dress.Pictured.Add("rope"); Look("stack", 0.45f, 0.45f, 0.44f, 0.8f, 0.5f); Dress.Pictured.Add("stack");
             Look("in_troops", 0.06f, 0.065f, 0.08f, 0f, 0.15f); Dress.Pictured.Add("in_troops"); Look("rope_bag", 0.30f, 0.21f, 0.12f, 0f, 0.12f); Dress.Pictured.Add("rope_bag"); Look("rope_loops", 0.30f, 0.30f, 0.24f, 0f, 0.15f); Dress.Pictured.Add("rope_loops"); Look("door_belt", 0.52f, 0.50f, 0.44f, 0f, 0.12f); Dress.Pictured.Add("door_belt"); Look("soldier", 0.20f, 0.21f, 0.18f, 0f, 0.15f); Dress.Borrows["soldier"] = "soldier1";      // the men in the cabin: the game's own soldier paint
             Look("black", 0.06f, 0.06f, 0.062f, 0f, 0.2f); Look("rubber", 0.11f, 0.11f, 0.11f, 0f, 0.12f); Look("interior", 0.20f, 0.21f, 0.215f, 0f, 0.15f);
             Look("radome", 0.045f, 0.045f, 0.048f, 0f, 0.82f); Look("lens", 0.05f, 0.07f, 0.17f, 0.3f, 0.93f); Look("lens_green", 0.06f, 0.26f, 0.12f, 0.4f, 0.93f); Look("lens_pink", 0.42f, 0.16f, 0.30f, 0.4f, 0.92f);
-            Look("helmet", 0.27f, 0.28f, 0.24f, 0f, 0.38f); Look("visor", 0.035f, 0.035f, 0.04f, 0.2f, 0.92f); Look("vest", 0.42f, 0.38f, 0.28f, 0f, 0.12f); Look("cloth", 0.36f, 0.34f, 0.25f, 0f, 0.10f); Look("glove", 0.40f, 0.33f, 0.23f, 0f, 0.16f); Look("yellow", 0.80f, 0.62f, 0.05f, 0f, 0.4f);
-            Look("red", 0.45f, 0.03f, 0.03f, 0f, 0.7f); Look("nav_red", 0.10f, 0.006f, 0.008f, 0f, 0.88f); Look("nav_teal", 0.008f, 0.055f, 0.06f, 0f, 0.88f); Look("green_lamp", 0.03f, 0.32f, 0.12f, 0f, 0.7f); Look("white_lamp", 0.72f, 0.72f, 0.70f, 0f, 0.8f); Look("strip", 0.55f, 0.62f, 0.45f, 0f, 0.35f);
+            Look("lens_win", 0.35f, 0.35f, 0.37f, 0.3f, 0.93f); Look("lens_big", 0.31f, 0.37f, 0.33f, 0.3f, 0.93f); Look("lens_small", 0.25f, 0.37f, 0.40f, 0.3f, 0.93f); Look("dome", 0.05f, 0.055f, 0.065f, 0f, 0.65f); Look("cone", 0.33f, 0.345f, 0.36f, 0f, 0.25f); Look("anodised", 0.38f, 0.28f, 0.34f, 0.6f, 0.5f);
+            Look("helmet", 0.27f, 0.28f, 0.24f, 0f, 0.38f); Look("visor", 0.035f, 0.035f, 0.04f, 0.2f, 0.92f); Look("vest", 0.42f, 0.38f, 0.28f, 0f, 0.12f); Look("cloth", 0.36f, 0.34f, 0.25f, 0f, 0.10f); Look("glove", 0.40f, 0.33f, 0.23f, 0f, 0.16f); Look("blue", 0.08f, 0.25f, 0.52f, 0f, 0.4f); Look("yellow", 0.80f, 0.62f, 0.05f, 0f, 0.4f);
+            Look("red", 0.45f, 0.03f, 0.03f, 0f, 0.7f); Look("sealant", 0.50f, 0.21f, 0.07f, 0f, 0.2f); Look("nav_red", 0.10f, 0.006f, 0.008f, 0f, 0.88f); Look("nav_teal", 0.008f, 0.055f, 0.06f, 0f, 0.88f); Look("green_lamp", 0.03f, 0.32f, 0.12f, 0f, 0.7f); Look("white_lamp", 0.72f, 0.72f, 0.70f, 0f, 0.8f); Look("strip", 0.66f, 0.65f, 0.55f, 0f, 0.35f);
             Look("placard", 0.68f, 0.68f, 0.64f, 0f, 0.35f); Look("rim", 0.46f, 0.46f, 0.44f, 0f, 0.3f); Look("glass", 0.05f, 0.06f, 0.06f, 0f, 0.85f);
             Dress.GlassTints.Clear(); Dress.GlassTints["glass_roof"] = new Color32(95, 150, 150, 110); Dress.GlassTints["glass_dircm"] = new Color32(205, 212, 225, 14);
             Look("mirror_eo", 0.26f, 0.34f, 0.54f, 0.75f, 0.88f); Look("ring_eo", 0.80f, 0.68f, 0.50f, 0.3f, 0.5f); Look("line_eo", 0.40f, 0.44f, 0.54f, 0f, 0.35f); Look("lens_violet", 0.333f, 0.271f, 0.496f, 0.3f, 0.93f);      // behind the camera's panes: the mirror-like plate (its navy is what makes the window blue), the main lens's ring, thin lines on the plate, the lenses
@@ -107,6 +108,14 @@ namespace UH60
             Dress.Optics["glass_eo"] = new Dress.Optic { Kind = Dress.OpticKind.Pane, Coat = C(0.30f, 0.42f, 1f, 0.05f), Edge = C(0.65f, 0.40f, 1f, 1f), Body = C(0.002f, 0.003f, 0.010f, 0.10f) };
             Dress.Optics["glass_eo_small"] = new Dress.Optic { Kind = Dress.OpticKind.Pane, Coat = C(0.45f, 0.45f, 1f, 0.05f), Edge = C(0.75f, 0.45f, 1f, 1f), Body = C(0.002f, 0.002f, 0.006f, 0.06f) };
             Dress.Optics["glass_eo_green"] = new Dress.Optic { Kind = Dress.OpticKind.Coated, Coat = C(0.21f, 0.40f, 0.17f, 1f), Edge = C(0.15f, 0.34f, 0.25f, 1f), Body = C(0f, 0f, 0f, 1f) };
+            // The small windows and lenses of the missile warners and of the box under the nose, each in a frame of its own. Nothing is seen behind them: a dark glass that mirrors sky and ground.
+            Vector3 free = new Vector3(1f, -10000f, -10000f);
+            Dress.Optics["lens"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.140f, 0.145f, 0.150f, 1f), Edge = C(0.400f, 0.420f, 0.450f, 1f), Body = C(0.012f, 0.011f, 0.012f, 1f) };
+            Dress.Optics["lens_win"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.350f, 0.370f, 0.430f, 1f), Edge = C(0.500f, 0.500f, 0.560f, 1f), Body = C(0.100f, 0.100f, 0.110f, 1f) };
+            Dress.Optics["lens_big"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.270f, 0.400f, 0.380f, 1f), Edge = C(0.420f, 0.460f, 0.580f, 1f), Body = C(0.075f, 0.115f, 0.090f, 1f) };
+            Dress.Optics["lens_green"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.100f, 0.380f, 0.420f, 1f), Edge = C(0.550f, 0.600f, 0.580f, 1f), Body = C(0.010f, 0.070f, 0.085f, 1f) };
+            Dress.Optics["lens_small"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.280f, 0.420f, 0.450f, 1f), Edge = C(0.600f, 0.620f, 0.600f, 1f), Body = C(0.050f, 0.110f, 0.130f, 1f) };
+            Dress.Optics["lens_pink"] = new Dress.Optic { Over = free, Kind = Dress.OpticKind.Mirror, Coat = C(0.750f, 0.350f, 0.650f, 1f), Edge = C(0.900f, 0.750f, 0.550f, 1f), Body = C(0.280f, 0.090f, 0.200f, 1f) };
             // The sight on the door guns: through its window the gunner sees tracers and ground, a little greener; what its back mirrors is the dark cabin. From ahead it throws back green. The magnifier's lenses are dark violet and shut while it is swung out; swung in, the gunner looks through the open tube, and from ahead it still throws back violet.
             Vector3 cabin = new Vector3(0.35f, 500f, 500f), open = new Vector3(1f, -10000f, -10000f);
             Dress.Optics["glass_sight_rear"] = new Dress.Optic { Over = cabin, Kind = Dress.OpticKind.Pane, Coat = C(0.30f, 0.80f, 0.60f, 0.01f), Edge = C(0.30f, 0.60f, 0.50f, 1f), Body = C(0.022f, 0.110f, 0.085f, 0.24f) };
@@ -116,7 +125,7 @@ namespace UH60
         }
 
         /// <summary>
-        /// Between the game's transport (Ibis) and its gunship (Chicane), whose armour all of it wore until 0.31: no 12.7 mm round could hurt the crew. Worked out with D:\UH60dmg\A\sim.py.
+        /// Between the game's transport (Ibis) and its gunship (Chicane), whose armour all of it wore until 0.31: no 12.7 mm round could hurt the crew. Worked out with A\sim.py.
         /// Name, pierce armour and give, blast armour and give, points at which it comes off.
         /// </summary>
         private static void Tough()
@@ -146,7 +155,7 @@ namespace UH60
 
         private static Dress.WheelNumbers Main(string side) => new Dress.WheelNumbers
         {
-            Mark = "wheel_" + side, Turns = new[] { "main_wheel_" + side }, Rides = new[] { "gear_piston_" + side }, Arm = "gear_arm_" + side, Radius = 0.33f, Travel = 0.60f, Loaded = 0.10f, Breaks = 0.56f, Spring = 256000f, Damper = 22000f, Mass = 60f, Brakes = true
+            Mark = "wheel_" + side, Turns = new[] { "main_wheel_" + side }, Rides = new[] { "gear_piston_" + side }, Arm = "gear_arm_" + side, Radius = 0.33f, Travel = 0.71f, Loaded = 0.21f, Firm = 0.10f, Breaks = 0.67f, Sleeve = "gear_cylinder_" + side, SleeveRoom = 0.027f, Spring = 256000f, LegTop = V(side == "L" ? -1.17f : 1.17f, 1.75f, 1.085f), Damper = 22000f, Mass = 60f, Brakes = true
         };
 
         private static void Define(AircraftDefinition d)

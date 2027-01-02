@@ -136,7 +136,7 @@ namespace HeliKit
             foreach (int i in from) { if (i < 0) { w.Write(r.ReadBytes(20)); continue; } for (int k = 0; k < 4; k++) w.Write((byte)b.Bone[i * 4 + k]); for (int k = 0; k < 4; k++) w.Write(b.Weight[i * 4 + k]); } w.Flush(); return to.ToArray();
         }
 
-        // --- the gunner's clothes: our camouflage (gunner_P; alpha: 0 cloth, 1 boots, half: no cloth there), shaded by the folds in the game's own picture (UH60\blender\camo.py does the same)
+        // --- the gunner's clothes: our camouflage (gunner_P; alpha: 0 cloth, 1 boots, half: no cloth there), shaded by the folds in the game's own picture (MH60\blender\camo.py does the same)
         internal static bool Makes(string picture) => worn != null && (picture == Cloth || picture == Folds) && Files.Has(Pattern + ".x40t");
         /// <summary>The game's picture of the folds, as it is. Not ours to destroy.</summary>
         internal static Texture2D Theirs(string picture) => worn != null && picture == Folds && worn.HasProperty("_BumpMap") ? worn.GetTexture("_BumpMap") as Texture2D : null;

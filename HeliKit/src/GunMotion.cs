@@ -40,7 +40,7 @@ namespace HeliKit
         private static void Pictures()
         {
             if (loaded) return; loaded = true; Texture2D t = null;
-            try { if (Files.Has(Hot + "_E.x40t")) t = Model.Tex(Hot + "_E"); else Heli.Log.LogWarning($"{Heli.Key}: no picture {Hot}_E, the barrels glow evenly."); GunGlow.Load(t); }
+            try { if (Files.Has(Hot + "_E.x40t")) t = Model.Tex(Hot + "_E"); else Heli.Log.LogWarning($"{Heli.Key}: no picture {Hot}_E, the barrels glow evenly."); GunGlow.Load(t); Model.Drop(Hot + "_E"); }
             catch (Exception e) { Heli.Log.LogWarning($"{Heli.Key}: {Hot}_E cannot be used, the barrels glow evenly: {e.Message}"); GunGlow.Load(null); }
         }
 

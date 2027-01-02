@@ -6,9 +6,9 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>UH60</AssemblyName>
-    <RootNamespace>UH60</RootNamespace>
-    <Version>1.0.1</Version>
+    <AssemblyName>MH60</AssemblyName>
+    <RootNamespace>MH60</RootNamespace>
+    <Version>1.0.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- ScriptEngine refuses a DLL without debug data and then loads no mod at all; so it stays in, without anybody's folders and without the source -->
     <DebugType>embedded</DebugType>
@@ -72,6 +72,6 @@
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
-    <PathMap>$(NuGetPackageRoot)=packages/,$([System.IO.Path]::GetFullPath("$(MSBuildProjectDirectory)/..")).=mod,$([System.IO.Path]::GetFullPath("$(MSBuildProjectDirectory)/.."))=mod,$([System.IO.Path]::GetFullPath("$(BaseIntermediateOutputPath)"))=obj/</PathMap>
+    <PathMap>$(NuGetPackageRoot)=packages/,$(MSBuildProjectDirectory)=mod/MH60,$([System.IO.Path]::GetFullPath("$(MSBuildProjectDirectory)/..")).=mod,$([System.IO.Path]::GetFullPath("$(MSBuildProjectDirectory)/.."))=mod,$([System.IO.Path]::GetFullPath("$(BaseIntermediateOutputPath)"))=obj/</PathMap>
   </PropertyGroup>
 </Project>

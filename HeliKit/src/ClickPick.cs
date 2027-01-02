@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HeliKit
 {
-    /// <summary>Which control of the cockpit a line of sight meets. Knows nothing of the game: the test (UH60\tools\clicktest) runs the very same code.</summary>
+    /// <summary>Which control of the cockpit a line of sight meets. Knows nothing of the game: the test (MH60\tools\clicktest) runs the very same code.</summary>
     internal static class ClickPick
     {
         /// <summary>A flat rectangle (X, Y: its axes, Half: half its sides) or, with Ball, a ball of radius Half.x. Places in model space; on a moving piece, as it stands at rest.</summary>

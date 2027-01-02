@@ -14,8 +14,8 @@ namespace HeliKit
         private static void Body(Aircraft craft, AeroPart[] all)
         {
             var b = craft.gameObject.AddComponent<HeliBody>();
-            b.Key = Heli.Key; b.Craft = craft; b.Parts = all; b.Arms = arms.Select(a => a.arm).ToArray(); b.ArmWheels = arms.Select(a => a.wheel).ToArray(); b.Fit = Heli.Fit; b.Behind = DoorsBack != null ? Get(DoorsBack) : null; if (Fold != null) { b.Folds = Get(Fold.Value.Part); b.FoldOn = Get(Fold.Value.On); b.FoldAt = b.FoldOn.transform.InverseTransformPoint(World(Fold.Value.At)); b.FoldPull = Fold.Value.Pull; }
-            b.Doors = doors.Select(d => d.door).ToArray(); b.DoorWay = doors.Select(d => d.way).ToArray(); b.DoorOut = doors.Select(d => d.outward).ToArray();
+            b.Key = Heli.Key; b.Craft = craft; b.Parts = all; b.Arms = arms.Select(a => a.arm).ToArray(); b.ArmWheels = arms.Select(a => a.wheel).ToArray(); b.Hubs = legs.Select(l => l.hub).ToArray(); b.Swings = legs.Select(l => l.swing).ToArray(); b.Legs = legs.Select(l => l.leg).ToArray(); b.Sleeves = legs.Select(l => l.sleeve).ToArray(); b.SleeveRoom = legs.Select(l => l.room).ToArray(); b.LegTops = legs.Select(l => l.hub.InverseTransformPoint(l.top)).ToArray(); b.Fit = Heli.Fit; b.Behind = DoorsBack != null ? Get(DoorsBack) : null; if (Fold != null) { b.Folds = Get(Fold.Value.Part); b.FoldOn = Get(Fold.Value.On); b.FoldAt = b.FoldOn.transform.InverseTransformPoint(World(Fold.Value.At)); b.FoldPull = Fold.Value.Pull; }
+            b.Doors = doors.Select(d => d.door).ToArray(); b.DoorSide = doors.Select(d => d.door.name.Contains("_L ") ? CabinDoors.Left : CabinDoors.Right).ToArray(); b.DoorWay = doors.Select(d => d.way).ToArray(); b.DoorOut = doors.Select(d => d.outward).ToArray();
             // Per kilogram: fuel and weapons only come aboard after the game has made the bodies, and leave again in flight (HeliBody.FixedUpdate).
             b.Spread = all.Select(p => { Vector3 s = Parts[p.transform == craft.transform ? RootName : p.name].Size; return new Vector3(s.y * s.y + s.z * s.z, s.x * s.x + s.z * s.z, s.x * s.x + s.y * s.y) / 12f; }).ToArray();
         }
@@ -31,24 +31,27 @@ namespace HeliKit
         public AeroPart[] Parts;
         public Vector3[] Spread;
         public Transform[] Arms, ArmWheels;
-        public Transform[] Doors; public Vector3[] DoorWay, DoorOut;
+        public Transform[] Hubs, Swings, Legs, Sleeves; public float[] SleeveRoom; public Vector3[] LegTops;      // legs that lean: what the game moves, the wheel on its arm, the sliding leg; its upper end from the hub when parked
+        public Transform[] Doors; public Vector3[] DoorWay, DoorOut; public int[] DoorSide;      // 1 right, 2 left: as bits
         public Vector3 Fit; public AeroPart Behind, Folds, FoldOn; public Vector3 FoldAt; public float FoldPull;
 
-        private bool? told;
-        /// <summary>The cabin doors are to stand open: as this helicopter was told, else as the setting says.</summary>
-        internal bool Open => told ?? Dress.DoorsOpen; internal bool Held => HoldOpen;
-        internal void Tell(bool open, bool atOnce) { told = open; if (atOnce) for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null) Doors[i].localPosition = open || HoldOpen ? DoorWay[i] : Vector3.zero; }
+        private int told, tells;      // which doors were told something, and which of them to open
+        /// <summary>The cabin doors that are to stand open, each for itself: as this helicopter was told, else as the setting says; and whatever someone needs open.</summary>
+        internal int OpenDoors => (Dress.DoorsOpen ? CabinDoors.Both & ~told : 0) | tells | HeldDoors;
+        internal void Tell(int side, bool open, bool atOnce) { told |= side; if (open) tells |= side; else tells &= ~side; if (atOnce) Snap(side); }
+        private void Snap(int sides) { int open = OpenDoors; for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null && (DoorSide[i] & sides) != 0) Doors[i].localPosition = (open & DoorSide[i]) != 0 ? DoorWay[i] : Vector3.zero; }
 
-        /// <summary>Someone needs the cabin doors open, whatever was chosen.</summary>
-        private readonly List<Object> holders = new List<Object>(); private bool HoldOpen { get { for (int i = 0; i < holders.Count; i++) if (holders[i] != null) return true; return false; } }      // what hangs or sits in the doors: ropes, a door team, both
+        /// <summary>Someone needs these doors open, whatever was chosen.</summary>
+        internal int HeldDoors { get { int d = 0; for (int i = 0; i < holders.Count; i++) if (holders[i].who != null) d |= holders[i].sides; return d; } }
+        private readonly List<(Object who, int sides)> holders = new List<(Object, int)>();      // what hangs or sits in the doors: ropes, a door team, both
         internal Object Roped;      // the ropes that hang there now
-        internal void LetGo(Object holder) => holders.Remove(holder);
-        internal void OpenAtOnce(Object holder) { holders.RemoveAll(h => h == null || h == holder); holders.Add(holder); for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null) Doors[i].localPosition = DoorWay[i]; }
+        internal void LetGo(Object holder) => holders.RemoveAll(h => h.who == holder);
+        internal void OpenAtOnce(Object holder, int sides) { KeepOpen(holder, sides); Snap(sides); }
         /// <summary>The same, but they slide open as if by hand.</summary>
-        internal void KeepOpen(Object holder) { holders.RemoveAll(h => h == null || h == holder); holders.Add(holder); }
-        /// <summary>The cabin doors are all the way back.</summary>
-        internal bool Wide { get { for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null && (Doors[i].localPosition - DoorWay[i]).sqrMagnitude > 0.0025f) return false; return true; } }
-        private bool high; private float nextLook; private Vector3[] armRest; private float[] weighed;
+        internal void KeepOpen(Object holder, int sides) { holders.RemoveAll(h => h.who == null || h.who == holder); holders.Add((holder, sides)); }
+        /// <summary>These doors are all the way back.</summary>
+        internal bool Wide(int sides) { for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null && (DoorSide[i] & sides) != 0 && (Doors[i].localPosition - DoorWay[i]).sqrMagnitude > 0.0025f) return false; return true; }
+        private bool high; private float nextLook; private Vector3[] armRest, hubRest; private float[] weighed;
 
         private void Awake()
         {
@@ -68,7 +71,7 @@ namespace HeliKit
                 dry[i] = Parts[i].centerOfMass.localPosition; Vector3 at = transform.InverseTransformPoint(Parts[i].centerOfMass.position); at.z = Dress.TankAlong.Value + Fit.z;
                 full[i] = Parts[i].centerOfMass.parent.InverseTransformPoint(transform.TransformPoint(at));
             }
-            armRest = Arms.Select((a, i) => transform.InverseTransformVector(ArmWheels[i].position - a.position)).ToArray();
+            armRest = Arms.Select((a, i) => transform.InverseTransformVector(ArmWheels[i].position - a.position)).ToArray(); hubRest = Hubs.Select(h => h.localPosition).ToArray();
         }
 
         private void OnDestroy()
@@ -122,7 +125,7 @@ namespace HeliKit
             if (fold != null) Join(i, FoldOn);
         }
         private ConfigurableJoint fold; private bool folded; private Vector3 foldHere; private Quaternion foldTurn;
-        private const float Apart = 2f;      // m/s; tried in Unity's own physics, D:\UH60dmg2\unity
+        private const float Apart = 2f;      // m/s; tried in Unity's own physics, unity
         /// <summary>Our skins are single sheets, painted on the outside only. Nobody sees that while all is whole, and it costs nothing; from the first break on this helicopter's are painted on both sides.</summary>
         private void TwoSided()
         {
@@ -227,16 +230,25 @@ namespace HeliKit
         }
 
         /// <summary>A sliding door leaves its frame sideways before it runs back, and only goes in again once it is at the front: straight across it would cut through the hull's side.</summary>
-        private void Slide(int i)
+        private void Slide(int i, bool open)
         {
             Vector3 at = Doors[i].localPosition, outward = DoorOut[i], along = DoorWay[i] - outward; bool off = Vector3.Dot(at - outward, outward) > -1e-5f, front = Vector3.Dot(at, along) < 1e-4f;
-            Vector3 to = Open || HoldOpen ? off ? DoorWay[i] : at + outward - Vector3.Project(at, outward) : front ? Vector3.zero : outward;
+            Vector3 to = open ? off ? DoorWay[i] : at + outward - Vector3.Project(at, outward) : front ? Vector3.zero : outward;
             Doors[i].localPosition = Vector3.MoveTowards(at, to, Time.deltaTime * (off && !front ? 1f : 0.25f));
         }
 
         private void LateUpdate()
         {
-            for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null) Slide(i);
+            int open = OpenDoors; for (int i = 0; i < Doors.Length; i++) if (Doors[i] != null) Slide(i, (open & DoorSide[i]) != 0);
+            for (int i = 0; i < Hubs.Length; i++)
+            {
+                if (Hubs[i] == null || Swings[i] == null || Legs[i] == null) continue; int a = System.Array.IndexOf(ArmWheels, Swings[i]); if (a < 0 || Arms[a] == null || !Swings[i].IsChildOf(Arms[a].parent)) continue;      // broken off: it stays as it was
+                // Round the arm's pivot at its own length, and the leg from its upper end to the axle.
+                float up = Hubs[i].localPosition.y - hubRest[i].y, y = armRest[a].y + up, r = armRest[a].y * armRest[a].y + armRest[a].z * armRest[a].z, ahead = -Mathf.Sqrt(Mathf.Max(r - y * y, 0f)) - armRest[a].z;
+                Vector3 axle = new Vector3(0f, 0f, ahead), top = LegTops[i] - new Vector3(0f, up, 0f), now = axle - top; Quaternion lean = Quaternion.Euler((Mathf.Atan2(-LegTops[i].z, LegTops[i].y) - Mathf.Atan2(now.z, -now.y)) * Mathf.Rad2Deg, 0f, 0f);      // fore and aft only
+                Swings[i].localPosition = axle; Legs[i].localPosition = axle; Legs[i].localRotation = lean;
+                if (Sleeves[i] != null) { Sleeves[i].localPosition = top + lean * (Vector3.up * Mathf.Max(0f, LegTops[i].magnitude - now.magnitude - SleeveRoom[i]) - LegTops[i]); Sleeves[i].localRotation = lean; }
+            }
             for (int i = 0; i < Arms.Length; i++)
             {
                 if (Arms[i] == null || ArmWheels[i] == null || !ArmWheels[i].IsChildOf(Arms[i].parent)) continue;      // the last: a wheel broken off rolls away on its own

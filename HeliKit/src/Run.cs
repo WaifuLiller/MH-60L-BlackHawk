@@ -4,7 +4,7 @@ namespace HeliKit
 {
     /// <summary>
     /// The run from the rope to his place. All steps are laid out once (Plan): when each foot comes down and leaves, and where. From that: how far he is (Along), how high his hips are (Height: he really flies between two steps, and the push of the foot is
-    /// what the next step needs), and each foot (Foot): planted it stays where it is and its heel comes up when the leg gets long; in the air the thigh and the knee swing through their angles. Figures from E:\UH60\soldier\run_refs.md, fitted to his legs (.79 m). No engine calls.
+    /// what the next step needs), and each foot (Foot): planted it stays where it is and its heel comes up when the leg gets long; in the air the thigh and the knee swing through their angles. Figures from soldier\run_refs.md, fitted to his legs (.79 m). No engine calls.
     /// </summary>
     internal sealed class Run
     {

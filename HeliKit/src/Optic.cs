@@ -35,7 +35,7 @@ namespace HeliKit
             m.SetFloat("_Kind", (float)o.Kind); m.SetVector("_Coat", o.Coat); m.SetVector("_Edge", o.Edge); m.SetVector("_Body", o.Body); m.SetVector("_Hull", o.Over ?? OpticHull); if (o.Over != null) alone.Add(m); m.SetMatrix(toHead, Matrix4x4.identity); m.SetMatrix(toNose, Matrix4x4.identity);
             m.SetFloat("_Src", (float)BlendMode.One); m.SetFloat("_Dst", (float)(solid ? BlendMode.Zero : BlendMode.OneMinusSrcAlpha)); m.SetFloat("_Depth", solid ? 1f : 0f);
             m.renderQueue = solid ? (int)RenderQueue.Geometry : (pane != null ? pane.renderQueue : (int)RenderQueue.Transparent) + o.Queue; m.SetOverrideTag("RenderType", solid ? "Opaque" : "Transparent");
-            string set = Shares.TryGetValue(name, out string other) ? other : name; Texture Map(string end, Color32 none) => Files.Has(set + end + ".x40t") ? Model.Later(set + end) : Tint(none);
+            string set = Shares.TryGetValue(name, out string other) ? other : name; Texture Map(string end, Color32 none) => Files.Has(set + end + ".x40t") ? Model.Worn(set + end) : Tint(none);
             m.SetTexture("_MainTex", Map("_C", new Color32(90, 95, 110, 255))); m.SetTexture("_BumpMap", Map("_N", new Color32(128, 128, 255, 255))); m.SetTexture("_MetallicGlossMap", Map("_MR", new Color32(255, 255, 20, 242)));
             return m;
         }

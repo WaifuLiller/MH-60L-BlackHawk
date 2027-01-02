@@ -86,7 +86,7 @@ namespace HeliKit
             int layer = like.objects[0].layer; var list = new List<NavLights.NavLight>(); int n = 0;
             foreach (Kind k in All)
             {
-                AeroPart on = host(k.Part); var g = new GameObject($"{Heli.Key} lamp {k.Name}") { layer = layer }; g.transform.SetParent(on.transform, false); g.transform.SetPositionAndRotation(Dress.World(k.At), Quaternion.LookRotation(k.Way, Mathf.Abs(k.Way.normalized.y) > 0.9f ? Vector3.forward : Vector3.up));
+                AeroPart on = host(k.Part); var g = new GameObject($"{Heli.Key} lamp {k.Name}") { layer = layer }; g.transform.SetParent(on.TryGetComponent(out ControlSurface moves) && moves.visibleMesh != null ? moves.visibleMesh.transform : on.transform, false); g.transform.SetPositionAndRotation(Dress.World(k.At), Quaternion.LookRotation(k.Way, Mathf.Abs(k.Way.normalized.y) > 0.9f ? Vector3.forward : Vector3.up));
                 g.SetActive(false); Lamp lamp = Build(g, k, n++, on.transform); lamp.Craft = craft;
                 NavLights.NavLight from = old.TryGetValue(k.With, out NavLights.NavLight o_) ? o_ : like;
                 list.Add(new NavLights.NavLight { renderer = null, objects = new[] { g }, litMaterial = null, part = on, gear = null, controlState = from.controlState });
@@ -216,7 +216,8 @@ namespace HeliKit
             if (Sheet) level *= 0.05f + 0.95f * Lamps.Dark * Lamps.Dark;
             if (level < 0.004f) { Show(false); return; } Show(true);
             Color c = byDay ? Day : Colour; float used = Lamps.Used * Lamps.Glare;
-            var now = new Vector4(level, used * Way, Lamps.Haze, Lamps.Lost); block.SetVector(Lamps.nowId, now); block.SetVector(Lamps.colour, new Vector4(c.r, c.g, c.b, 1f)); block.SetFloat(Lamps.clouds, Lamps.Clouds);
+            // A glowing sheet is as bright as the game's own slime lights, which glow at one strength whatever the picture's exposure.
+            var now = new Vector4(level, Sheet ? 1f : used * Way, Lamps.Haze, Lamps.Lost); block.SetVector(Lamps.nowId, now); block.SetVector(Lamps.colour, new Vector4(c.r, c.g, c.b, 1f)); block.SetFloat(Lamps.clouds, Lamps.Clouds);
             bool close = far < 250f; if (Glass != null) { Glass.enabled = close && !(byDay && GlassByDay != null); if (Glass.enabled) Glass.SetPropertyBlock(block); }
             if (GlassByDay != null) { GlassByDay.enabled = close && byDay; if (GlassByDay.enabled) GlassByDay.SetPropertyBlock(block); }
             if (Glare != null) { Glare.enabled = far < 12000f; if (Glare.enabled) { Glare.localBounds = new Bounds(Vector3.zero, Vector3.one * (1f + far * 0.25f)); Glare.SetPropertyBlock(block); } }

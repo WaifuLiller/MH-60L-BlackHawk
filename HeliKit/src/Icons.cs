@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace HeliKit
 {
     /// <summary>
-    /// The helicopter's own pictures in place of its base's: the map icon (map, aircraft choice, lists) and the HUD's damage picture. Drawn from its model (UH60\blender\icons); without the files it keeps the base's.
+    /// The helicopter's own pictures in place of its base's: the map icon (map, aircraft choice, lists) and the HUD's damage picture. Drawn from its model (MH60\blender\icons); without the files it keeps the base's.
     /// The markers in the view are the same triangle for every aircraft and stay the game's.
     /// </summary>
     internal static class Icons

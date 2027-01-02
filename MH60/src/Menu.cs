@@ -4,7 +4,7 @@ using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>
     /// Where a setting stands in the settings window (F1). Only there: the settings file keeps its sections and names, so nobody's values are lost.

@@ -1,16 +1,16 @@
 using HeliKit;
 using UnityEngine;
 
-namespace UH60
+namespace MH60
 {
     /// <summary>
-    /// The lamps outside, where the model has them (blender\gear.py, upper.py). From the operator's manual (UH-60-research, uh60-2-exterior.md): landing light 600 W on the left, search light 150 W on the right, red
+    /// The lamps outside, where the model has them (blender\gear.py, upper.py). From the operator's manual: landing light 600 W on the left, search light 150 W on the right, red
     /// left, green right, white on the tail, beacons on the fin and under the tail boom with a red and a clear lamp each, green formation lights. How strong and wide position lights are goes by 14 CFR 27.1387-1391,
     /// the flashes by 27.1401 (40 to 100 a minute). The strengths are in the game's own measure, tried out, with those rules' proportions pulled together: in full a landing light is ten thousand times a position light.
     /// </summary>
     internal static class LampNumbers
     {
-        private static readonly Color warm = new Color(1f, 0.74f, 0.46f), red = new Color(1f, 0.035f, 0.012f), green = new Color(0.03f, 1f, 0.42f), white = new Color(1f, 0.84f, 0.62f), strobe = new Color(0.86f, 0.93f, 1f), strip = new Color(0.16f, 0.62f, 0.20f);
+        private static readonly Color warm = new Color(1f, 0.74f, 0.46f), red = new Color(1f, 0.035f, 0.012f), green = new Color(0.03f, 1f, 0.42f), white = new Color(1f, 0.84f, 0.62f), strobe = new Color(0.86f, 0.93f, 1f), strip = new Color(0.052f, 3.329f, 0.366f);      // strip: comes out of our own shader (Tame takes a tenth) at the hue and strength the game's aircraft show theirs: 0.047, 3.0, 0.33
 
         internal static void Set()
         {
@@ -28,7 +28,9 @@ namespace UH60
             // One flash a second, the two in turn. The red lamp by night, the clear one by day.
             Beacon("beacon_top", "tailfin", "fin_lights", new Vector3(0f, 3.951f, -10.05f), new Vector3(0.030f, 0.027f, 0.030f), new Vector3(0f, -0.056f, 0f), 0f);
             Beacon("beacon_low", "tail_R", "tail_fittings", new Vector3(0f, 0.394f, -5.28f), new Vector3(0.029f, 0.034f, 0.029f), new Vector3(0f, 0.066f, 0f), 0.5f);
-            Strip("strip_front", new Vector3(0f, 1.879f, -5.847f)); Strip("strip_rear", new Vector3(0f, 1.787f, -6.557f));
+            // Four, as in the operator's manual (TM 1-1520-237-10, 2.73.5): behind the rotor, on the tail's shaft cover, on both halves of the stabilator. Places from photos, see tools\top_shape.py.
+            Strip("strip_pylon", "tail_F", "fairing_rear", new Vector3(0.005f, 2.199f, -3.755f), new Vector3(0.030f, 0.059f, 0.105f)); Strip("strip_tail", "tail_R", "shaft_cover", new Vector3(0f, 1.688f, -6.96f), new Vector3(0.031f, 0.022f, 0.141f));
+            Strip("strip_stab_L", "elevator_L", "stabilator_L", new Vector3(-2.025f, 1.648f, -9.341f), new Vector3(0.030f, 0.011f, 0.137f)); Strip("strip_stab_R", "elevator_R", "stabilator_R", new Vector3(2.025f, 1.648f, -9.341f), new Vector3(0.030f, 0.011f, 0.137f));
         }
 
         // Its sector: from dead ahead to 110 degrees back on its own side.
@@ -36,6 +38,6 @@ namespace UH60
             Shape = new Vector4(0.34f, 0.67f, 0.05f, -1f), Eye = 7f, Beam = 2f, Reach = 9f, Shine = 1.5f, ShineByDay = 0.3f, Range = 9f, Angle = 168f, Inner = 20f, ShineWay = new Vector3(s * 0.90f, -0.38f, 0.22f), ShineAt = at + new Vector3(s * 0.05f, 0f, 0f) });
         private static void Beacon(string name, string part, string piece, Vector3 at, Vector3 size, Vector3 day, float after) => Lamps.All.Add(new Lamps.Kind { Name = name, Part = part, Piece = piece, Paint = "red", At = at, Way = Vector3.up, Size = size, Colour = red, ByDay = strobe, PieceByDay = day, PaintByDay = "glass_lamp",
             Shape = new Vector4(-2f, -1.5f, 1f, -1f), Eye = 26f, Beam = 6f, Reach = 14f, Every = 1f, Long = 0.11f, After = after });
-        private static void Strip(string name, Vector3 at) => Lamps.All.Add(new Lamps.Kind { Name = name, Part = "tail_R", Glass = Lamps.Glass.Sheet, Piece = "shaft_cover", Paint = "strip", At = at, Way = Vector3.up, Size = new Vector3(0.036f, 0.012f, 0.042f), Colour = strip });
+        private static void Strip(string name, string part, string piece, Vector3 at, Vector3 size) => Lamps.All.Add(new Lamps.Kind { Name = name, Part = part, Glass = Lamps.Glass.Sheet, Piece = piece, Paint = "strip", At = at, Way = Vector3.up, Size = size, Colour = strip });
     }
 }

@@ -1,6 +1,6 @@
 r"""One file for the whole mod: attaches the folder of files to the end of the DLL, where src\Files.cs reads them.
 python pack.py pack <built dll> <mark> <version> <folder> <out dll>      python pack.py unpack <packed dll> <mark> <new folder>      python pack.py list <packed dll> <mark>
-mark: exactly 8 ASCII characters, the same as the mod's Files.Mark (UH-60: UH60PACK). Each mod has its own, so two mods made with the kit never read each other's files.
+mark: exactly 8 ASCII characters, the same as the mod's Files.Mark (MH-60: MH60PACK). Each mod has its own, so two mods made with the kit never read each other's files.
 version: the DLL's own, three numbers. After a hot reload the DLL does not know its path; with several copies about, the one with its version is read."""
 import io,os,re,struct,sys,zlib
 from concurrent.futures import ThreadPoolExecutor

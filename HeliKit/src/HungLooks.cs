@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 
@@ -25,7 +26,26 @@ namespace HeliKit
         private static void PutBack(GameObject __result)
         {
             if (noted != null && noted == __result) foreach (Look l in looks) if (l.Of != null) { if (l.Of.enabled != l.On) l.Of.enabled = l.On; if (l.Of.forceRenderingOff != l.Off) l.Of.forceRenderingOff = l.Off; }
-            looks.Clear(); noted = null;
+            looks.Clear(); if (noted != null && noted == __result) CargoLook.On(noted); noted = null;
         }
+    }
+
+    /// <summary>The helicopter has a cargo hook of its own in the belly, which is always there. The game's comes out of it on its line and is only seen while the line is out; its winch is never seen.</summary>
+    internal sealed class CargoLook : MonoBehaviour
+    {
+        private SlingloadHook of; private Renderer[] hook, rest; private bool seen;
+
+        internal static void On(GameObject mount)
+        {
+            if (!StoresSettings.HookOwn) return;
+            foreach (SlingloadHook s in mount.GetComponentsInChildren<SlingloadHook>(true)) if (s.hook != null && !s.TryGetComponent(out CargoLook _)) s.gameObject.AddComponent<CargoLook>().Begin(s);
+        }
+        private void Begin(SlingloadHook s)
+        {
+            of = s; Renderer[] all = s.GetComponentsInChildren<Renderer>(true).Where(r => !(r is LineRenderer)).ToArray(); hook = all.Where(r => r.transform.IsChildOf(s.hook)).ToArray(); rest = all.Except(hook).ToArray(); if (hook.Length == 0) { hook = rest; rest = new Renderer[0]; }
+            foreach (Renderer r in rest) r.forceRenderingOff = true; Show(s.deployState != SlingloadHook.DeployState.Retracted);
+        }
+        private void Show(bool on) { seen = on; foreach (Renderer r in hook) if (r != null) r.forceRenderingOff = !on; }
+        private void LateUpdate() { bool on = of != null && of.deployState != SlingloadHook.DeployState.Retracted; if (on != seen) Show(on); }
     }
 }

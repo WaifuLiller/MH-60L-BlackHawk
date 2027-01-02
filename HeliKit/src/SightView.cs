@@ -4,7 +4,7 @@ namespace HeliKit
 {
     /// <summary>
     /// Where a reflex sight's reticle is seen. Its light leaves the window as if from very far away: whoever looks through sees it in the direction the barrels point, from wherever he looks, and only where that direction goes through the glass.
-    /// All in the gun's own frame: x right, y up, z along the barrels, metres. Nothing of the game in it, so that the test (UH60\tools\sighttest) runs the very same code.
+    /// All in the gun's own frame: x right, y up, z along the barrels, metres. Nothing of the game in it, so that the test (MH60\tools\sighttest) runs the very same code.
     /// </summary>
     internal static class SightView
     {
